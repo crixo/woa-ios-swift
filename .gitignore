@@ -1,0 +1,134 @@
+# ============================================================
+# macOS
+# ============================================================
+
+.DS_Store
+.AppleDouble
+.LSOverride
+._*
+.Spotlight-V100
+.Trashes
+*.swp
+*.swo
+*~
+
+
+# ============================================================
+# Xcode - Build artifacts
+# ============================================================
+
+build/
+Build/
+DerivedData/
+*.ipa
+*.dSYM
+*.dSYM.zip
+*.xcarchive
+
+
+# ============================================================
+# Xcode - User-specific settings
+# ============================================================
+
+*.xcuserstate
+*.xcscmblueprint
+*.xccheckout
+
+xcuserdata/
+*.xcworkspace/xcuserdata/
+*.xcodeproj/xcuserdata/
+
+
+# ============================================================
+# Xcode - Temporary files
+# ============================================================
+
+*.hmap
+*.ipa
+*.xccrashpoint
+*.xcactivitylog
+
+
+# ============================================================
+# Swift Package Manager
+# ============================================================
+
+.build/
+.swiftpm/xcode/package.xcworkspace/xcuserdata/
+.swiftpm/configuration/registries.json
+
+# Keep Package.resolved for reproducible builds.
+# Keep Package.swift.
+
+
+# ============================================================
+# Visual Studio Code
+# ============================================================
+
+.vscode/*
+
+# Preserve shared workspace configuration if needed.
+!.vscode/extensions.json
+!.vscode/settings.json
+!.vscode/tasks.json
+!.vscode/launch.json
+
+*.code-workspace
+
+
+# ============================================================
+# Environment variables and secrets
+# ============================================================
+
+.env
+.env.*
+!.env.example
+
+*.pem
+*.p12
+*.p8
+*.mobileprovision
+
+
+# ============================================================
+# Logs and temporary files
+# ============================================================
+
+*.log
+*.tmp
+*.temp
+*.bak
+*.orig
+*.cache
+
+
+# ============================================================
+# Testing and coverage
+# ============================================================
+
+*.xcresult
+coverage/
+*.profraw
+*.profdata
+
+
+# ============================================================
+# Fastlane (if used)
+# ============================================================
+
+fastlane/report.xml
+fastlane/Preview.html
+fastlane/screenshots/
+fastlane/test_output/
+
+
+# ============================================================
+# CocoaPods / Carthage (if used)
+# ============================================================
+
+Carthage/Build/
+
+# CocoaPods:
+# Uncomment only if your project intentionally does not
+# commit installed Pods.
+# Pods/

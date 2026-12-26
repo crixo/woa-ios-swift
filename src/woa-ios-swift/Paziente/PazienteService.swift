@@ -27,7 +27,7 @@ struct PazienteService {
     func create(nome: String, cognome: String) async throws -> Paziente {
         let token = try await auth.getIDToken()
         let body = try JSONEncoder().encode(
-            PazienteCreateRequest(nome: nome, cognome: cognome)
+            PazienteCreateRequest(cognome: cognome, nome: nome)
         )
         return try await client.send(
             Paziente.self,

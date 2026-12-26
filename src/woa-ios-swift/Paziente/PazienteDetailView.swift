@@ -1,5 +1,6 @@
 import Observation
 import SwiftUI
+import os
 
 struct PazienteDetailView: View {
     @State private var viewModel: PazienteDetailViewModel
@@ -59,7 +60,7 @@ struct PazienteDetailView: View {
     NavigationStack {
         PazienteDetailView(
             service: PazienteService(
-                client: APIClient(baseURL: "https://localhost:8787"),
+                client: APIClient(baseURL: "http://localhost:8787"),
                 auth: GoogleAuthService()
             ),
             patientID: 1

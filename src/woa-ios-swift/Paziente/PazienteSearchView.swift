@@ -1,5 +1,6 @@
 import Observation
 import SwiftUI
+import os
 
 struct PazienteSearchView: View {
     @EnvironmentObject private var auth: GoogleAuthService
@@ -103,7 +104,7 @@ struct PazienteSearchView: View {
     NavigationStack {
         PazienteSearchView(
             service: PazienteService(
-                client: APIClient(baseURL: "https://localhost:8787"),
+                client: APIClient(baseURL: "http://localhost:8787"),
                 auth: auth
             )
         )

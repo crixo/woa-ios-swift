@@ -1,4 +1,5 @@
 import Foundation
+import os
 
 struct APIClient {
     private let baseURL: String
@@ -66,10 +67,12 @@ struct APIClient {
         body: Data?,
         token: String
     ) throws -> URLRequest {
+        print(baseURL)
         guard var components = URLComponents(string: baseURL),
-              components.scheme?.lowercased() == "https",
+              let scheme = components.scheme?.lowercased(),
               let host = components.host,
-              !host.isEmpty
+              !host.isEmpty,
+              scheme == "https" || (scheme == "http" && host.lowercased() == "localhost")
         else {
             throw APIClientError.invalidBaseURL
         }

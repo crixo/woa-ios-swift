@@ -8,3 +8,4 @@
 // Configuration settings file format documentation can be found at:
 // https://developer.apple.com/documentation/xcode/adding-a-build-configuration-file-to-your-project
 GOOGLE_IOS_CLIENT_ID = 735496277336-d8csilcga97a2289aseh4n22bu4nukqi.apps.googleusercontent.com
+WOA_API_BASE_URL = https://localhost:8787

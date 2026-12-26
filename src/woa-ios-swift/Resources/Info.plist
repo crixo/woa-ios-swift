@@ -4,5 +4,7 @@
 <dict>
 	<key>GoogleIOSClientID</key>
 	<string>$(GOOGLE_IOS_CLIENT_ID)</string>
+	<key>WOAAPIBaseURL</key>
+	<string>$(WOA_API_BASE_URL)</string>
 </dict>
 </plist>

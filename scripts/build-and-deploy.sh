@@ -1,20 +1,22 @@
-#!/bin/bash
+#!/usr/bin/env bash
+set -euo pipefail
 
-DEVICE_ID=DD5116D8-E681-5840-913F-7DF2EB3428CE
+ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+PROJECT="$ROOT_DIR/src/woa-ios-swift.xcodeproj"
+SCHEME="woa-ios-swift"
+DEVICE_ID="DD5116D8-E681-5840-913F-7DF2EB3428CE"
+BUILD_DIR="$ROOT_DIR/build"
+APP_PATH="$BUILD_DIR/Build/Products/Release-iphoneos/woa-ios-swift.app"
 
-BUILD_DIR="./build"
-
-APP_PATH=$(xcodebuild \
-  -project src/myfirstios/myfirstios.xcodeproj \
-  -scheme myfirstios \
-  -configuration Release \
-  -showBuildSettings | grep CONFIGURATION_BUILD_DIR | awk '{print $3}')
-
-echo "$APP_PATH"
+if [[ "${1:-}" == "--help" ]]; then
+  echo "Usage: scripts/build-and-deploy.sh [--help]"
+  echo "Builds the app and installs it on the configured iPhone."
+  exit 0
+fi
 
 xcodebuild \
-  -project src/myfirstios/myfirstios.xcodeproj \
-  -scheme myfirstios \
+  -project "$PROJECT" \
+  -scheme "$SCHEME" \
   -configuration Release \
   -destination "id=$DEVICE_ID" \
   -derivedDataPath "$BUILD_DIR" \
@@ -22,4 +24,4 @@ xcodebuild \
 
 xcrun devicectl device install app \
   --device "$DEVICE_ID" \
-  "$APP_PATH/myfirstios.app"
+  "$APP_PATH"

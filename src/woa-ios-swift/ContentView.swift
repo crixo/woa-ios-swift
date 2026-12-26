@@ -9,62 +9,60 @@ import SwiftUI
 
 struct ContentView: View {
     @EnvironmentObject var auth: GoogleAuthService
-    @State private var message = ""
+    @State private var signInErrorMessage: String?
 
     var body: some View {
-        VStack(spacing: 16) {
+        Group {
             if auth.isSignedIn {
-                Text("Signed in").font(.headline)
-                Button("Print ID token") { Task { await printIDToken() } }
-                Button("Print access token") { Task { await printAccessToken() } }
-                Button("Sign out", role: .destructive) { Task { await auth.signOut() } }
+                NavigationStack {
+                    PazienteSearchView(service: patientService)
+                }
             } else {
-                Button("Sign in with Google") {
-                    Task {
-                        do { try await auth.signIn() }
-                        catch GoogleAuthError.cancelled { }
-                        catch { message = error.localizedDescription }
+                signInView
+            }
+        }
+        .alert(
+            "common.error",
+            isPresented: Binding(
+                get: { signInErrorMessage != nil },
+                set: { if !$0 { signInErrorMessage = nil } }
+            )
+        ) {
+            Button("common.ok", role: .cancel) {}
+        } message: {
+            if let signInErrorMessage {
+                Text(signInErrorMessage)
+            }
+        }
+    }
+
+    private var signInView: some View {
+        VStack {
+            Text("auth.signIn.prompt")
+            Button("auth.signIn") {
+                Task {
+                    do {
+                        try await auth.signIn()
+                    } catch GoogleAuthError.cancelled {
+                        return
+                    } catch {
+                        AppLogger.authentication.error("Sign-in failed")
+                        signInErrorMessage = String(localized: "auth.signIn.error")
                     }
                 }
-                .buttonStyle(.borderedProminent)
             }
-            if !message.isEmpty { Text(message).font(.footnote).foregroundStyle(.secondary) }
+            .buttonStyle(.borderedProminent)
         }
         .padding()
     }
 
-    private func callBackend() async {
-        do {
-            var req = URLRequest(url: URL(string: "https://api.example.com/me")!)
-            req = try await auth.authorized(req)          // adds "Authorization: Bearer <Google ID token>"
-            let (data, _) = try await URLSession.shared.data(for: req)
-            message = String(decoding: data, as: UTF8.self)
-        } catch {
-            message = error.localizedDescription
-        }
-    }
-    
-    private func printIDToken() async {
-        do {
-            let token = try await auth.getIDToken()
-            print(token)
-
-        } catch {
-            message = error.localizedDescription
-        }
-    }
-    
-    private func printAccessToken() async {
-        do {
-            let token = try await auth.validAccessToken()
-            print(token)
-
-        } catch {
-            message = error.localizedDescription
-        }
+    private var patientService: PazienteService {
+        let baseURL = Bundle.main.object(forInfoDictionaryKey: "WOAAPIBaseURL") as? String ?? ""
+        return PazienteService(client: APIClient(baseURL: baseURL), auth: auth)
     }
 }
 
 #Preview {
     ContentView()
+        .environmentObject(GoogleAuthService())
 }

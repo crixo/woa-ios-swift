@@ -13,6 +13,6 @@ Apply these rules when the code calls the backend or handles credentials.
 - Request and response types are `Codable` structs that match the schema, including which fields are optional.
 - Check the HTTP status before decoding. Turn network, status and decoding failures into typed errors.
 - The base URL comes from configuration, not from string literals spread through the code.
-- Use HTTPS. Do not disable App Transport Security.
+- Use HTTPS, unless running in a local development environment. Do not disable App Transport Security.
 - Store tokens and credentials in the Keychain, never in `UserDefaults` or files.
 - A secret built into an app can be extracted. Real server secrets belong in the backend.

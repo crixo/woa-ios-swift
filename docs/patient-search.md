@@ -1,7 +1,7 @@
 # Patient search
 
 ## What it does
-After signing in, the app searches patients as a free-text criterion is entered. Results show a patient's name and city, link to the full patient record, and provide access to a minimal patient creation form.
+After signing in, the app searches patients as a free-text criterion is entered. Results show a patient's name and city, link to the full patient record, and provide access to a creation form for all writable patient properties.
 
 ## Key files
 | File | Role |
@@ -17,7 +17,7 @@ After signing in, the app searches patients as a free-text criterion is entered.
 Set `WOA_API_BASE_URL` in `src/woa-ios-swift/Resources/Config.xcconfig` to the HTTPS API root. Search sends one free-text value unchanged as the OpenAPI `filter` query parameter, with page 1 and a limit of 25. The API contract does not define additional filter syntax.
 
 ### Change patient fields
-Update the `Paziente` coding keys and response fields to match `backend-reference/woa-openapi.json`, then update the detail view and its String Catalog entries.
+Update the `Paziente` and `PazienteRequest` fields to match `backend-reference/woa-openapi.json`, then update the form, detail view and String Catalog entries.
 
 ## Tests
 API request construction and patient decoding tests are in `tests/Paziente/PazienteAPITests.swift`. Run them with `bash scripts/test.sh` on macOS with Xcode installed.

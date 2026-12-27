@@ -7,17 +7,23 @@ Patient details view must contain 4 sections: a header to identify the patient, 
 
 # Acceptance criteria
 - When the 3 collapsable sections are hidden, only the section title is visible
-- The header contains (`ID`), `cognome`, `nome`, `data_nascita`.
+- The header contains `cognome`, `nome`, `data_nascita`; the patient ID appears in the properties section.
 - The second section contains all patient properties
 - The thirth and fourth sections contains minimal data to idetify the entry and a button to navigate entity details. Do not implement the full view for now, just create a placeholder to allow navigation
 - In the third and fourth sections, `anamnesi remote` and `consulti`, if no entries are available, display a message indicating that the list is empty and provide a button to create a new entry in a dedicated view.
 - Adding new `anamnesi remote` and `consulti` should be always possible if other entities already exist.
+- Patient details provide an action to edit the patient's writable properties.
 
 ## Creating entries
 
 Each expanded collection section links to a dedicated creation form, whether or not entries already exist. Empty collections also show an empty-state message. Saving sends `POST /pazienti/{patientId}/anamnesi-remote` or `POST /pazienti/{patientId}/consulti` and immediately adds the returned entry to the patient details. Remote anamnesis requires a positive type and optionally accepts a date and description; consultation requires a date and optionally accepts an initial problem.
 
 Patient details and its creation forms use the navigation stack's back button.
+
+Patient creation and editing use the same form and the `POST /pazienti` and `PUT /pazienti/{id}` endpoints. The server assigns the ID. A successful edit updates the patient header and properties without discarding the loaded collections.
+
+### Fix required on Backend
+The backend rejects null for optional properties and leaves omitted fields unchanged. Updates omit unchanged optional properties. Existing province, email and birth date therefore cannot be cleared: the form prevents saving if they are removed, but allows replacing them. Other optional text fields can be cleared using an empty string. Revisit this decision if the backend adds explicit clearing support.
 
 The forms are `AnamnesiRemotaFormView.swift` and `ConsultoCreateView.swift`; requests are implemented in `PazienteService.swift`. API tests are in `tests/Paziente/PazienteAPITests.swift` and run with `bash scripts/test.sh` on macOS with Xcode.
 

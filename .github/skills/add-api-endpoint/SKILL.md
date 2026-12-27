@@ -14,6 +14,7 @@ Use this inside the `implement-feature` workflow.
 5. Handle errors and log the outcome without sensitive data.
 6. Test decoding and the success path with a fake, using sample JSON that follows the schema.
 7. Note the endpoint in the feature document.
+8. Do not use */graph endpoints defined within the woa-openapi specification unless explicitly required by the feature you are implementing.
 
 ## Example
 

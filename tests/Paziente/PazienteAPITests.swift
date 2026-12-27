@@ -88,6 +88,126 @@ final class PazienteAPITests: XCTestCase {
         XCTAssertEqual(PatientDate.display("1980-02-03", timeZone: easternTime), "03/02/1980")
     }
 
+    @MainActor
+    func testPatientFormCreatesAllFieldsAndUsesDateOnlyBirthDate() async throws {
+        let session = makePatientFormSession()
+        defer { session.invalidateAndCancel() }
+        let service = PazienteService(
+            client: APIClient(baseURL: "https://full.example.test", session: session),
+            tokenProvider: { "test-token" }
+        )
+        let form = PazienteFormViewModel(service: service, patient: nil)
+        form.nome = "Ada"
+        form.cognome = "Bianchi"
+        form.professione = "Medico"
+        form.indirizzo = "Via Roma"
+        form.citta = "Roma"
+        form.telefono = "123"
+        form.cellulare = "456"
+        form.prov = "RM"
+        form.cap = "00100"
+        form.email = "ada@example.test"
+        let utc = try XCTUnwrap(TimeZone(secondsFromGMT: 0))
+        let date = try XCTUnwrap(PatientDate.parse("1980-02-03", timeZone: utc))
+        form.dataNascita = PatientDate.dateOnly(date, timeZone: utc)
+
+        let result = await form.save()
+        let saved = try XCTUnwrap(result)
+        XCTAssertEqual(saved.dataNascita, "1980-02-03")
+        XCTAssertEqual(form.createdPatient?.id, 17)
+    }
+
+    @MainActor
+    func testPatientFormCreatesWithOnlyRequiredFields() async throws {
+        let session = makePatientFormSession()
+        defer { session.invalidateAndCancel() }
+        let service = PazienteService(
+            client: APIClient(baseURL: "https://minimal.example.test", session: session),
+            tokenProvider: { "test-token" }
+        )
+        let form = PazienteFormViewModel(service: service, patient: nil)
+        form.nome = "Ada"
+        form.cognome = "Bianchi"
+        let result = await form.save()
+        let saved = try XCTUnwrap(result)
+        XCTAssertNil(saved.dataNascita)
+        XCTAssertNil(saved.email)
+    }
+
+    @MainActor
+    func testPatientFormUpdatesAndClearsSupportedTextFields() async throws {
+        let session = makePatientFormSession()
+        defer { session.invalidateAndCancel() }
+        let service = PazienteService(
+            client: APIClient(baseURL: "https://update.example.test", session: session),
+            tokenProvider: { "test-token" }
+        )
+        let form = PazienteFormViewModel(service: service, patient: try patientFormFixture())
+        form.nome = "Luisa"
+        form.citta = ""
+        let result = await form.save()
+        let saved = try XCTUnwrap(result)
+        XCTAssertEqual(saved.nome, "Luisa")
+        XCTAssertEqual(saved.citta, "")
+        XCTAssertEqual(saved.email, "ada@example.test")
+    }
+
+    @MainActor
+    func testPatientFormUpdatesExistingProvinceEmailAndBirthDate() async throws {
+        let session = makePatientFormSession()
+        defer { session.invalidateAndCancel() }
+        let service = PazienteService(
+            client: APIClient(baseURL: "https://update-fields.example.test", session: session),
+            tokenProvider: { "test-token" }
+        )
+        let form = PazienteFormViewModel(service: service, patient: try patientFormFixture())
+        form.prov = "MI"
+        form.email = "luisa@example.test"
+        form.dataNascita = "1990-04-05"
+        let result = await form.save()
+        let saved = try XCTUnwrap(result)
+        XCTAssertEqual(saved.prov, "MI")
+        XCTAssertEqual(saved.email, "luisa@example.test")
+        XCTAssertEqual(saved.dataNascita, "1990-04-05")
+    }
+
+    @MainActor
+    func testPatientFormPreventsUnsupportedClears() throws {
+        let service = PazienteService(
+            client: APIClient(baseURL: "https://example.test"),
+            tokenProvider: { "test-token" }
+        )
+        let form = PazienteFormViewModel(service: service, patient: try patientFormFixture())
+        XCTAssertTrue(form.canSave)
+        form.prov = ""
+        XCTAssertFalse(form.canSave)
+        form.prov = "RM"
+        form.email = "  "
+        XCTAssertFalse(form.canSave)
+        form.email = "ada@example.test"
+        form.dataNascita = nil
+        XCTAssertFalse(form.canSave)
+        form.dataNascita = "1980-02-03"
+        XCTAssertTrue(form.canSave)
+    }
+
+    @MainActor
+    func testPatientFormReportsSaveFailure() async {
+        let session = makePatientFormSession()
+        defer { session.invalidateAndCancel() }
+        let service = PazienteService(
+            client: APIClient(baseURL: "https://failure.example.test", session: session),
+            tokenProvider: { "test-token" }
+        )
+        let form = PazienteFormViewModel(service: service, patient: nil)
+        form.nome = "Ada"
+        form.cognome = "Bianchi"
+        let result = await form.save()
+        XCTAssertNil(result)
+        XCTAssertNil(form.createdPatient)
+        XCTAssertNotNil(form.errorMessage)
+    }
+
     func testAnamnesiProssimaRequestEncodesTheOpenAPIFieldNames() throws {
         let request = AnamnesiProssima.AnamnesiProssimaRequest(
             primaVolta: "Ieri",
@@ -260,6 +380,88 @@ final class PazienteAPITests: XCTestCase {
         configuration.protocolClasses = [PatientCreationURLProtocol.self]
         return URLSession(configuration: configuration)
     }
+
+    private func makePatientFormSession() -> URLSession {
+        let configuration = URLSessionConfiguration.ephemeral
+        configuration.protocolClasses = [PatientFormURLProtocol.self]
+        return URLSession(configuration: configuration)
+    }
+
+    private func patientFormFixture() throws -> Paziente {
+        let json = """
+        {"ID":17,"nome":"Ada","cognome":"Bianchi","professione":"Medico",
+         "indirizzo":"Via Roma","citta":"Roma","telefono":"123","cellulare":"456",
+         "prov":"RM","cap":"00100","email":"ada@example.test","data_nascita":"1980-02-03"}
+        """
+        return try JSONDecoder().decode(Paziente.self, from: Data(json.utf8))
+    }
+}
+
+private final class PatientFormURLProtocol: URLProtocol {
+    override class func canInit(with request: URLRequest) -> Bool { true }
+    override class func canonicalRequest(for request: URLRequest) -> URLRequest { request }
+
+    override func startLoading() {
+        do {
+            let url = try XCTUnwrap(request.url)
+            let updating = url.host == "update.example.test" || url.host == "update-fields.example.test"
+            XCTAssertEqual(request.httpMethod, updating ? "PUT" : "POST")
+            XCTAssertEqual(url.path, updating ? "/pazienti/17" : "/pazienti")
+            XCTAssertEqual(request.value(forHTTPHeaderField: "Authorization"), "Bearer test-token")
+            XCTAssertEqual(request.value(forHTTPHeaderField: "Content-Type"), "application/json")
+            let data = try XCTUnwrap(request.httpBody)
+            let payload = try XCTUnwrap(JSONSerialization.jsonObject(with: data) as? [String: String])
+            if url.host == "full.example.test" {
+                XCTAssertEqual(payload, [
+                    "nome": "Ada", "cognome": "Bianchi",
+                    "professione": "Medico", "indirizzo": "Via Roma",
+                    "citta": "Roma", "telefono": "123", "cellulare": "456",
+                    "prov": "RM", "cap": "00100", "email": "ada@example.test",
+                    "data_nascita": "1980-02-03"
+                ])
+            } else if url.host == "update-fields.example.test" {
+                XCTAssertEqual(payload, [
+                    "nome": "Ada", "cognome": "Bianchi", "prov": "MI",
+                    "email": "luisa@example.test", "data_nascita": "1990-04-05"
+                ])
+            } else if updating {
+                XCTAssertEqual(payload, ["nome": "Luisa", "cognome": "Bianchi", "citta": ""])
+            } else {
+                XCTAssertEqual(payload, ["nome": "Ada", "cognome": "Bianchi"])
+            }
+            var responseBody: [String: Any] = ["ID": 17]
+            if updating {
+                let existing: [String: String] = [
+                    "professione": "Medico", "indirizzo": "Via Roma", "citta": "Roma",
+                    "telefono": "123", "cellulare": "456", "prov": "RM", "cap": "00100",
+                    "email": "ada@example.test", "data_nascita": "1980-02-03"
+                ]
+                for (key, value) in existing {
+                    responseBody[key] = value
+                }
+            }
+            for key in ["nome", "cognome", "professione", "indirizzo", "citta", "telefono",
+                        "cellulare", "prov", "cap", "email", "data_nascita"] {
+                if let value = payload[key] {
+                    responseBody[key] = value
+                } else if responseBody[key] == nil {
+                    responseBody[key] = NSNull()
+                }
+            }
+            let status = url.host == "failure.example.test" ? 500 : (updating ? 200 : 201)
+            let response = try XCTUnwrap(
+                HTTPURLResponse(url: url, statusCode: status, httpVersion: nil, headerFields: nil)
+            )
+            client?.urlProtocol(self, didReceive: response, cacheStoragePolicy: .notAllowed)
+            client?.urlProtocol(self, didLoad: try JSONSerialization.data(withJSONObject: responseBody))
+            client?.urlProtocolDidFinishLoading(self)
+        } catch {
+            XCTFail("Invalid patient form fixture request: \(error)")
+            client?.urlProtocol(self, didFailWithError: error)
+        }
+    }
+
+    override func stopLoading() {}
 }
 
 private final class PatientCreationURLProtocol: URLProtocol {

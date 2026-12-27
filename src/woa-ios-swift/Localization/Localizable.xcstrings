@@ -505,6 +505,8 @@
         }
       }
     },
+    "paziente.form.editTitle" : { "localizations" : { "it" : { "stringUnit" : { "state" : "translated", "value" : "Modifica paziente" } } } },
+    "paziente.form.cannotClear" : { "localizations" : { "it" : { "stringUnit" : { "state" : "translated", "value" : "Non è possibile rimuovere provincia, email o data di nascita già salvate. Puoi modificarle." } } } },
     "paziente.form.cognome" : {
       "localizations" : {
         "it" : {

@@ -4,6 +4,7 @@ import os
 
 struct PazienteDetailView: View {
     @State private var viewModel: PazienteDetailViewModel
+    @State private var showingPatientForm = false
     @State private var showingAnamnesiForm = false
     @State private var showingConsultoForm = false
     private let service: PazienteService
@@ -23,13 +24,13 @@ struct PazienteDetailView: View {
                 ProgressView("paziente.detail.loading")
             } else if let graph = viewModel.graph {
                 Section("paziente.detail.header") {
-                    detailRow("paziente.detail.id", value: String(graph.paziente.id))
                     detailRow("paziente.detail.cognome", value: graph.paziente.cognome)
                     detailRow("paziente.detail.nome", value: graph.paziente.nome)
                     detailRow("paziente.detail.dataNascita", value: PatientDate.display(graph.paziente.dataNascita))
                 }
 
                 DisclosureGroup("paziente.detail.properties") {
+                    detailRow("paziente.detail.id", value: String(graph.paziente.id))
                     detailRow("paziente.detail.professione", value: graph.paziente.professione)
                     detailRow("paziente.detail.indirizzo", value: graph.paziente.indirizzo)
                     detailRow("paziente.detail.citta", value: graph.paziente.citta)
@@ -100,6 +101,22 @@ struct PazienteDetailView: View {
             }
         }
         .navigationTitle("paziente.detail.title")
+        .toolbar {
+            if viewModel.graph != nil && !viewModel.isLoading {
+                ToolbarItem(placement: .primaryAction) {
+                    Button("paziente.form.editTitle", systemImage: "pencil") {
+                        showingPatientForm = true
+                    }
+                }
+            }
+        }
+        .navigationDestination(isPresented: $showingPatientForm) {
+            if let patient = viewModel.graph?.paziente {
+                PazienteFormView(service: service, patient: patient) {
+                    viewModel.updatePaziente($0)
+                }
+            }
+        }
         .navigationDestination(isPresented: $showingAnamnesiForm) {
             AnamnesiRemotaFormView(service: service, patientID: patientID) {
                 viewModel.addAnamnesiRemota($0)
@@ -172,6 +189,18 @@ private final class PazienteDetailViewModel {
         self.graph = PazienteGraph(
             paziente: graph.paziente,
             anamnesiRemote: graph.anamnesiRemote + [anamnesi],
+            consulti: graph.consulti
+        )
+    }
+
+    func updatePaziente(_ patient: Paziente) {
+        guard let graph else {
+            AppLogger.patients.error("Cannot update patient without patient details")
+            return
+        }
+        self.graph = PazienteGraph(
+            paziente: patient,
+            anamnesiRemote: graph.anamnesiRemote,
             consulti: graph.consulti
         )
     }

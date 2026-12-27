@@ -1,14 +1,15 @@
-import Observation
 import SwiftUI
-import os
 
 struct PazienteFormView: View {
+    @Environment(\.dismiss) private var dismiss
     @State private var viewModel: PazienteFormViewModel
     private let service: PazienteService
+    private let onUpdate: (Paziente) -> Void
 
-    init(service: PazienteService) {
+    init(service: PazienteService, patient: Paziente? = nil, onUpdate: @escaping (Paziente) -> Void = { _ in }) {
         self.service = service
-        _viewModel = State(initialValue: PazienteFormViewModel(service: service))
+        self.onUpdate = onUpdate
+        _viewModel = State(initialValue: PazienteFormViewModel(service: service, patient: patient))
     }
 
     var body: some View {
@@ -20,6 +21,29 @@ struct PazienteFormView: View {
                 TextField("paziente.form.cognome", text: $viewModel.cognome)
                     .textContentType(.familyName)
                     .textInputAutocapitalization(.words)
+            }
+
+            Section("paziente.detail.properties") {
+                PatientDateField("paziente.detail.dataNascita", value: $viewModel.dataNascita, dateOnly: true)
+                TextField("paziente.detail.professione", text: $viewModel.professione)
+                TextField("paziente.detail.indirizzo", text: $viewModel.indirizzo)
+                TextField("paziente.detail.citta", text: $viewModel.citta)
+                TextField("paziente.detail.prov", text: $viewModel.prov)
+                    .textInputAutocapitalization(.characters)
+                TextField("paziente.detail.cap", text: $viewModel.cap)
+                    .keyboardType(.numberPad)
+                TextField("paziente.detail.telefono", text: $viewModel.telefono)
+                    .keyboardType(.phonePad)
+                TextField("paziente.detail.cellulare", text: $viewModel.cellulare)
+                    .keyboardType(.phonePad)
+                TextField("paziente.detail.email", text: $viewModel.email)
+                    .keyboardType(.emailAddress)
+                    .textInputAutocapitalization(.never)
+                    .autocorrectionDisabled()
+            }
+
+            if viewModel.clearsUnsupportedField {
+                Text("paziente.form.cannotClear")
             }
 
             if let createdPatient = viewModel.createdPatient {
@@ -34,11 +58,16 @@ struct PazienteFormView: View {
                 }
             }
         }
-        .navigationTitle("paziente.form.title")
+        .navigationTitle(viewModel.isEditing ? "paziente.form.editTitle" : "paziente.form.title")
         .toolbar {
             ToolbarItem(placement: .topBarTrailing) {
                 Button("common.save") {
-                    Task { await viewModel.save() }
+                    Task {
+                        if let updated = await viewModel.save(), viewModel.isEditing {
+                            onUpdate(updated)
+                            dismiss()
+                        }
+                    }
                 }
                 .disabled(!viewModel.canSave || viewModel.isSaving || viewModel.createdPatient != nil)
             }
@@ -67,44 +96,5 @@ struct PazienteFormView: View {
                 auth: GoogleAuthService()
             )
         )
-    }
-}
-
-@MainActor
-@Observable
-private final class PazienteFormViewModel {
-    private let service: PazienteService
-
-    var nome = ""
-    var cognome = ""
-    private(set) var isSaving = false
-    private(set) var createdPatient: Paziente?
-    var errorMessage: String?
-
-    var canSave: Bool {
-        !nome.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
-            && !cognome.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
-    }
-
-    init(service: PazienteService) {
-        self.service = service
-    }
-
-    func save() async {
-        guard canSave, !isSaving, createdPatient == nil else { return }
-
-        isSaving = true
-        errorMessage = nil
-        defer { isSaving = false }
-
-        let nome = nome.trimmingCharacters(in: .whitespacesAndNewlines)
-        let cognome = cognome.trimmingCharacters(in: .whitespacesAndNewlines)
-        do {
-            createdPatient = try await service.create(nome: nome, cognome: cognome)
-            AppLogger.patients.info("Patient created")
-        } catch {
-            AppLogger.patients.error("Patient creation failed")
-            errorMessage = String(localized: "paziente.form.saveError")
-        }
     }
 }

@@ -30,15 +30,25 @@ struct PazienteService {
         return response.data
     }
 
-    func create(nome: String, cognome: String) async throws -> Paziente {
+    func create(_ patient: PazienteRequest) async throws -> Paziente {
         let token = try await tokenProvider()
-        let body = try JSONEncoder().encode(
-            PazienteCreateRequest(cognome: cognome, nome: nome)
-        )
+        let body = try JSONEncoder().encode(patient)
         return try await client.send(
             Paziente.self,
             path: "pazienti",
             method: "POST",
+            body: body,
+            token: token
+        )
+    }
+
+    func update(id: Int, patient: PazienteRequest) async throws -> Paziente {
+        let token = try await tokenProvider()
+        let body = try JSONEncoder().encode(patient)
+        return try await client.send(
+            Paziente.self,
+            path: "pazienti/\(id)",
+            method: "PUT",
             body: body,
             token: token
         )
@@ -303,11 +313,6 @@ private enum PatientDetailsError: LocalizedError {
     var errorDescription: String? {
         String(localized: "paziente.detail.loadError")
     }
-}
-
-private struct PazienteCreateRequest: Encodable {
-    let cognome: String
-    let nome: String
 }
 
 private struct AnamnesiRemotaRequest: Encodable {

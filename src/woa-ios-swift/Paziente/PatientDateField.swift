@@ -5,12 +5,14 @@ import os
 struct PatientDateField: View {
     private let label: LocalizedStringKey
     private let required: Bool
+    private let dateOnly: Bool
     @Binding private var value: String?
     @State private var selectedDate: Date
 
-    init(_ label: LocalizedStringKey, value: Binding<String?>, required: Bool = false) {
+    init(_ label: LocalizedStringKey, value: Binding<String?>, required: Bool = false, dateOnly: Bool = false) {
         self.label = label
         self.required = required
+        self.dateOnly = dateOnly
         _value = value
         _selectedDate = State(initialValue: value.wrappedValue.flatMap { PatientDate.parse($0) } ?? Date())
     }
@@ -21,8 +23,7 @@ struct PatientDateField: View {
                 get: { value != nil },
                 set: { included in
                     if included {
-                        selectedDate = Date()
-                        value = ISO8601DateFormatter().string(from: selectedDate)
+                        value = formattedDate(selectedDate)
                     } else {
                         value = nil
                     }
@@ -35,7 +36,7 @@ struct PatientDateField: View {
                     get: { selectedDate },
                     set: { date in
                         selectedDate = date
-                        self.value = ISO8601DateFormatter().string(from: date)
+                        self.value = formattedDate(date)
                     }
                 ), displayedComponents: .date)
             } else {
@@ -43,7 +44,11 @@ struct PatientDateField: View {
                 Button("common.date.replace") {
                     AppLogger.patients.info("Replacing invalid patient date")
                     selectedDate = Date()
-                    value = ISO8601DateFormatter().string(from: selectedDate)
+                    value = formattedDate(selectedDate)
+                }
+
+                private func formattedDate(_ date: Date) -> String {
+                    dateOnly ? PatientDate.dateOnly(date) : ISO8601DateFormatter().string(from: date)
                 }
             }
         }

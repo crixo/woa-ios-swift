@@ -1,3 +1,4 @@
+import Foundation
 import Observation
 import SwiftUI
 import os
@@ -7,7 +8,7 @@ struct PazienteSearchView: View {
     @State private var viewModel: PazienteSearchViewModel
     @State private var showingPatientForm = false
     @State private var pendingCreatedNotice = false
-    @State private var showingCreatedNotice = false
+    @State private var createdNoticeExpiration: Date?
     @State private var searchRevision = 0
     private let service: PazienteService
 
@@ -29,12 +30,12 @@ struct PazienteSearchView: View {
             .padding(.horizontal)
 
             List {
-                if showingCreatedNotice {
+                if createdNoticeExpiration != nil {
                     HStack {
                         Text("paziente.form.created")
                         Spacer()
                         Button("common.ok") {
-                            showingCreatedNotice = false
+                            createdNoticeExpiration = nil
                         }
                     }
                 }
@@ -65,7 +66,7 @@ struct PazienteSearchView: View {
             }
             ToolbarItem(placement: .topBarTrailing) {
                 Button {
-                    showingCreatedNotice = false
+                    createdNoticeExpiration = nil
                     showingPatientForm = true
                 } label: {
                     Label("paziente.search.create", systemImage: "plus")
@@ -99,6 +100,21 @@ struct PazienteSearchView: View {
                 Text(errorMessage)
             }
         }
+        .task(id: createdNoticeExpiration) {
+            guard let expiration = createdNoticeExpiration else { return }
+            let remaining = expiration.timeIntervalSinceNow
+            do {
+                if remaining > 0 {
+                    try await Task.sleep(for: .seconds(remaining))
+                }
+            } catch is CancellationError {
+                return
+            } catch {
+                AppLogger.patients.error("Creation notice timer failed")
+            }
+            guard !Task.isCancelled, createdNoticeExpiration == expiration else { return }
+            createdNoticeExpiration = nil
+        }
         .task(id: PatientSearchTaskID(query: viewModel.searchText, revision: searchRevision)) {
             let query = viewModel.searchText
             guard !query.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else {
@@ -120,7 +136,7 @@ struct PazienteSearchView: View {
 
     private func completePatientCreation() {
         pendingCreatedNotice = false
-        showingCreatedNotice = true
+        createdNoticeExpiration = Date().addingTimeInterval(4)
         searchRevision += 1
     }
 

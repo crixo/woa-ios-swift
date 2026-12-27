@@ -4,8 +4,10 @@ import os
 
 struct PazienteDetailView: View {
     @State private var viewModel: PazienteDetailViewModel
+    private let service: PazienteService
 
     init(service: PazienteService, patientID: Int) {
+        self.service = service
         _viewModel = State(
             initialValue: PazienteDetailViewModel(service: service, patientID: patientID)
         )
@@ -58,9 +60,13 @@ struct PazienteDetailView: View {
                     if graph.consulti.isEmpty {
                         Text("paziente.detail.consulti.empty")
                     } else {
-                        ForEach(graph.consulti) { consulto in
+                        ForEach(graph.consulti) { consultationGraph in
+                            let consulto = consultationGraph.consulto
                             NavigationLink {
-                                Text("paziente.detail.consulti.placeholder")
+                                ConsultoDetailView(
+                                    service: service,
+                                    graph: consultationGraph
+                                )
                             } label: {
                                 VStack(alignment: .leading) {
                                     Text("paziente.detail.consulti.entry \(consulto.id)")

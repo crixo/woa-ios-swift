@@ -5,6 +5,7 @@ SwiftUI iOS client for the WOA backend.
 ## Features
 - [Patient search, creation and details](docs/patient-search.md)
 - [Patient full details](docs/features/002_patient-full-details.md)
+- [Consulto details and editing](docs/features/003_consulto-details.md)
 
 ## Configuration
 Set the HTTPS API root in `src/woa-ios-swift/Resources/Config.xcconfig` using `WOA_API_BASE_URL`.

@@ -67,7 +67,6 @@ struct APIClient {
         body: Data?,
         token: String
     ) throws -> URLRequest {
-        print(baseURL)
         guard var components = URLComponents(string: baseURL),
               let scheme = components.scheme?.lowercased(),
               let host = components.host,

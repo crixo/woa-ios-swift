@@ -12,18 +12,20 @@ Patient details view must contain 4 sections: a header to identify the patient, 
 - The thirth and fourth sections contains minimal data to idetify the entry and a button to navigate entity details. Do not implement the full view for now, just create a placeholder to allow navigation
 
 ## What it does
-The patient detail screen loads the complete patient graph and shows an always-visible identification header. Patient properties, remote anamneses and consultations are presented in collapsible sections. Each remote anamnesis and consultation navigates to a placeholder detail screen.
+The patient detail screen loads the patient and related entities through individual REST endpoints and shows a non-collapsible identification header. Patient properties, remote anamneses and consultations are presented in collapsible sections. Remote anamneses navigate to a placeholder; consultations open the consultation detail screen.
+
+Data retrieval uses `GET /pazienti/{id}`, `GET /pazienti/{patientId}/anamnesi-remote` and `GET /pazienti/{patientId}/consulti`. Consultation collections are loaded through their nested endpoints as described in [Consulto details](003_consulto-details.md). All collection pages are retrieved; failures show the existing error/retry state instead of incomplete details. The app never calls `/pazienti/graph` or `/pazienti/{id}/graph`.
 
 ## Key files
 | File | Role |
 | --- | --- |
-| `src/woa-ios-swift/Paziente/PazienteDetailView.swift` | Patient details layout and navigation placeholders |
-| `src/woa-ios-swift/Paziente/PazienteGraph.swift` | Complete patient graph response |
-| `src/woa-ios-swift/Paziente/PazienteService.swift` | Loads the graph from `GET /pazienti/{id}/graph` |
-| `tests/Paziente/PazienteAPITests.swift` | Graph request and decoding tests |
+| `src/woa-ios-swift/Paziente/PazienteDetailView.swift` | Patient details layout and entity navigation |
+| `src/woa-ios-swift/Paziente/PazienteGraph.swift` | In-memory details assembled from individual responses |
+| `src/woa-ios-swift/Paziente/PazienteService.swift` | Loads individual entities and all collection pages |
+| `tests/Paziente/PazienteAPITests.swift` | Individual endpoint, pagination and failure tests using a fake network |
 
 ## Common tasks
-### Add a real remote anamnesis or consultation detail screen
+### Add a real remote anamnesis detail screen
 1. Replace the placeholder `NavigationLink` destination in `PazienteDetailView`.
 2. Add the entity screen under `Paziente/` and keep the OpenAPI route and Italian entity name.
 3. Add localized labels and test the entity data decoding.

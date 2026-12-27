@@ -1,6 +1,6 @@
 import Foundation
 
-struct Consulto: Decodable, Identifiable, Hashable {
+struct Consulto: Codable, Identifiable, Hashable {
     let id: Int
     let patientId: Int
     let data: String

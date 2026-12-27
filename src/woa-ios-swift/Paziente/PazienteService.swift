@@ -1,18 +1,24 @@
 import Foundation
+import os
 
 struct PazienteService {
     private let client: APIClient
-    private let auth: GoogleAuthService
+    private let tokenProvider: @MainActor () async throws -> String
 
     init(client: APIClient, auth: GoogleAuthService) {
         self.client = client
-        self.auth = auth
+        tokenProvider = { try await auth.getIDToken() }
+    }
+
+    init(client: APIClient, tokenProvider: @escaping @MainActor () async throws -> String) {
+        self.client = client
+        self.tokenProvider = tokenProvider
     }
 
     func search(filter: String, page: Int = 1, limit: Int = 25) async throws -> [Paziente] {
-        let token = try await auth.getIDToken()
+        let token = try await tokenProvider()
         let response = try await client.send(
-            PazienteSearchResponse.self,
+            CollectionResponse<Paziente>.self,
             path: "pazienti",
             queryItems: [
                 URLQueryItem(name: "page", value: String(page)),
@@ -25,7 +31,7 @@ struct PazienteService {
     }
 
     func create(nome: String, cognome: String) async throws -> Paziente {
-        let token = try await auth.getIDToken()
+        let token = try await tokenProvider()
         let body = try JSONEncoder().encode(
             PazienteCreateRequest(cognome: cognome, nome: nome)
         )
@@ -39,7 +45,7 @@ struct PazienteService {
     }
 
     func patient(id: Int) async throws -> Paziente {
-        let token = try await auth.getIDToken()
+        let token = try await tokenProvider()
         return try await client.send(
             Paziente.self,
             path: "pazienti/\(id)",
@@ -48,22 +54,263 @@ struct PazienteService {
     }
 
     func patientGraph(id: Int) async throws -> PazienteGraph {
-        let token = try await auth.getIDToken()
+        AppLogger.patients.info("Loading patient details from individual endpoints")
+        do {
+            let token = try await tokenProvider()
+            let paziente = try await client.send(
+                Paziente.self,
+                path: "pazienti/\(id)",
+                token: token
+            )
+            let anamnesiRemote = try await collection(
+                AnamnesiRemota.self,
+                path: "pazienti/\(id)/anamnesi-remote",
+                token: token
+            )
+            let consulti = try await collection(
+                Consulto.self,
+                path: "pazienti/\(id)/consulti",
+                token: token
+            )
+            var consultationDetails: [ConsultoGraph] = []
+            for consulto in consulti {
+                let path = "pazienti/\(id)/consulti/\(consulto.id)"
+                let esami = try await collection(Esame.self, path: "\(path)/esami", token: token)
+                let trattamenti = try await collection(
+                    Trattamento.self, path: "\(path)/trattamenti", token: token
+                )
+                let valutazioni = try await collection(
+                    Valutazione.self, path: "\(path)/valutazioni", token: token
+                )
+                let anamnesiProssime = try await collection(
+                    AnamnesiProssima.self, path: "\(path)/anamnesi-prossime", token: token
+                )
+                guard anamnesiProssime.count <= 1 else {
+                    throw PatientDetailsError.multipleNextAnamneses
+                }
+                consultationDetails.append(
+                    ConsultoGraph(
+                        consulto: consulto,
+                        esami: esami,
+                        trattamenti: trattamenti,
+                        valutazioni: valutazioni,
+                        anamnesiProssima: anamnesiProssime.first
+                    )
+                )
+            }
+            AppLogger.patients.info("Patient details loaded from individual endpoints")
+            return PazienteGraph(
+                paziente: paziente,
+                anamnesiRemote: anamnesiRemote,
+                consulti: consultationDetails
+            )
+        } catch {
+            AppLogger.patients.error("Loading patient details from individual endpoints failed")
+            throw error
+        }
+    }
+
+    private func collection<Item: Decodable>(
+        _ itemType: Item.Type,
+        path: String,
+        token: String
+    ) async throws -> [Item] {
+        var items: [Item] = []
+        var page = 1
+        let limit = 25
+        while true {
+            try Task.checkCancellation()
+            let response = try await client.send(
+                CollectionResponse<Item>.self,
+                path: path,
+                queryItems: [
+                    URLQueryItem(name: "page", value: String(page)),
+                    URLQueryItem(name: "limit", value: String(limit))
+                ],
+                token: token
+            )
+            guard response.page == page,
+                  response.limit > 0,
+                  response.limit <= limit,
+                  response.data.count <= response.limit else {
+                throw PatientDetailsError.invalidPagination
+            }
+            items.append(contentsOf: response.data)
+            if response.data.count < response.limit {
+                return items
+            }
+            page += 1
+        }
+    }
+
+    func updateConsulto(patientId: Int, consultoId: Int, data: String, problemaIniziale: String?) async throws -> Consulto {
+        let token = try await tokenProvider()
+        let body = try JSONEncoder().encode(
+            ConsultoRequest(data: data, problemaIniziale: problemaIniziale)
+        )
         return try await client.send(
-            PazienteGraph.self,
-            path: "pazienti/\(id)/graph",
+            Consulto.self,
+            path: "pazienti/\(patientId)/consulti/\(consultoId)",
+            method: "PUT",
+            body: body,
+            token: token
+        )
+    }
+
+    func createEsame(patientId: Int, consultoId: Int, data: String?, descrizione: String?, tipo: Int) async throws -> Esame {
+        let token = try await tokenProvider()
+        let body = try JSONEncoder().encode(
+            EsameRequest(data: data, descrizione: descrizione, tipo: tipo)
+        )
+        return try await client.send(
+            Esame.self,
+            path: "pazienti/\(patientId)/consulti/\(consultoId)/esami",
+            method: "POST",
+            body: body,
+            token: token
+        )
+    }
+
+    func updateEsame(patientId: Int, consultoId: Int, esameId: Int, data: String?, descrizione: String?, tipo: Int) async throws -> Esame {
+        let token = try await tokenProvider()
+        let body = try JSONEncoder().encode(
+            EsameRequest(data: data, descrizione: descrizione, tipo: tipo)
+        )
+        return try await client.send(
+            Esame.self,
+            path: "pazienti/\(patientId)/consulti/\(consultoId)/esami/\(esameId)",
+            method: "PUT",
+            body: body,
+            token: token
+        )
+    }
+
+    func createTrattamento(patientId: Int, consultoId: Int, data: String?, descrizione: String?) async throws -> Trattamento {
+        let token = try await tokenProvider()
+        let body = try JSONEncoder().encode(
+            TrattamentoRequest(data: data, descrizione: descrizione)
+        )
+        return try await client.send(
+            Trattamento.self,
+            path: "pazienti/\(patientId)/consulti/\(consultoId)/trattamenti",
+            method: "POST",
+            body: body,
+            token: token
+        )
+    }
+
+    func updateTrattamento(patientId: Int, consultoId: Int, trattamentoId: Int, data: String?, descrizione: String?) async throws -> Trattamento {
+        let token = try await tokenProvider()
+        let body = try JSONEncoder().encode(
+            TrattamentoRequest(data: data, descrizione: descrizione)
+        )
+        return try await client.send(
+            Trattamento.self,
+            path: "pazienti/\(patientId)/consulti/\(consultoId)/trattamenti/\(trattamentoId)",
+            method: "PUT",
+            body: body,
+            token: token
+        )
+    }
+
+    func createValutazione(patientId: Int, consultoId: Int, strutturale: String?, cranioSacrale: String?, akOrtodontica: String?) async throws -> Valutazione {
+        let token = try await tokenProvider()
+        let body = try JSONEncoder().encode(
+            ValutazioneRequest(
+                strutturale: strutturale,
+                cranioSacrale: cranioSacrale,
+                akOrtodontica: akOrtodontica
+            )
+        )
+        return try await client.send(
+            Valutazione.self,
+            path: "pazienti/\(patientId)/consulti/\(consultoId)/valutazioni",
+            method: "POST",
+            body: body,
+            token: token
+        )
+    }
+
+    func updateValutazione(patientId: Int, consultoId: Int, valutazioneId: Int, strutturale: String?, cranioSacrale: String?, akOrtodontica: String?) async throws -> Valutazione {
+        let token = try await tokenProvider()
+        let body = try JSONEncoder().encode(
+            ValutazioneRequest(
+                strutturale: strutturale,
+                cranioSacrale: cranioSacrale,
+                akOrtodontica: akOrtodontica
+            )
+        )
+        return try await client.send(
+            Valutazione.self,
+            path: "pazienti/\(patientId)/consulti/\(consultoId)/valutazioni/\(valutazioneId)",
+            method: "PUT",
+            body: body,
+            token: token
+        )
+    }
+
+    func saveAnamnesiProssima(patientId: Int, consultoId: Int, exists: Bool, anamnesi: AnamnesiProssimaRequest) async throws -> AnamnesiProssima {
+        let token = try await tokenProvider()
+        let body = try JSONEncoder().encode(anamnesi)
+        return try await client.send(
+            AnamnesiProssima.self,
+            path: "pazienti/\(patientId)/consulti/\(consultoId)/anamnesi-prossime",
+            method: exists ? "PUT" : "POST",
+            body: body,
             token: token
         )
     }
 }
 
-private struct PazienteSearchResponse: Decodable {
-    let data: [Paziente]
+private struct CollectionResponse<Item: Decodable>: Decodable {
+    let data: [Item]
     let page: Int
     let limit: Int
+}
+
+private enum PatientDetailsError: LocalizedError {
+    case invalidPagination
+    case multipleNextAnamneses
+
+    var errorDescription: String? {
+        String(localized: "paziente.detail.loadError")
+    }
 }
 
 private struct PazienteCreateRequest: Encodable {
     let cognome: String
     let nome: String
+}
+
+private struct ConsultoRequest: Encodable {
+    let data: String
+    let problemaIniziale: String?
+
+    enum CodingKeys: String, CodingKey {
+        case data
+        case problemaIniziale = "problema_iniziale"
+    }
+}
+
+private struct EsameRequest: Encodable {
+    let data: String?
+    let descrizione: String?
+    let tipo: Int
+}
+
+private struct TrattamentoRequest: Encodable {
+    let data: String?
+    let descrizione: String?
+}
+
+private struct ValutazioneRequest: Encodable {
+    let strutturale: String?
+    let cranioSacrale: String?
+    let akOrtodontica: String?
+
+    enum CodingKeys: String, CodingKey {
+        case strutturale
+        case cranioSacrale = "cranio_sacrale"
+        case akOrtodontica = "ak_ortodontica"
+    }
 }

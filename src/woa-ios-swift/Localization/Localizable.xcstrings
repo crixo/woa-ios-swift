@@ -71,6 +71,16 @@
         }
       }
     },
+    "common.cancel" : {
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Annulla"
+          }
+        }
+      }
+    },
     "common.retry" : {
       "localizations" : {
         "it" : {
@@ -91,6 +101,129 @@
         }
       }
     },
+    "consulto.detail.add" : {
+      "localizations" : {
+        "it" : { "stringUnit" : { "state" : "translated", "value" : "Aggiungi" } }
+      }
+    },
+    "consulto.detail.edit" : {
+      "localizations" : {
+        "it" : { "stringUnit" : { "state" : "translated", "value" : "Modifica" } }
+      }
+    },
+    "consulto.detail.back" : {
+      "localizations" : {
+        "it" : { "stringUnit" : { "state" : "translated", "value" : "Indietro" } }
+      }
+    },
+    "consulto.detail.title" : {
+      "localizations" : {
+        "it" : { "stringUnit" : { "state" : "translated", "value" : "Dettaglio consulto" } }
+      }
+    },
+    "consulto.detail.header" : {
+      "localizations" : {
+        "it" : { "stringUnit" : { "state" : "translated", "value" : "Consulto" } }
+      }
+    },
+    "consulto.detail.id" : {
+      "localizations" : { "it" : { "stringUnit" : { "state" : "translated", "value" : "ID" } } }
+    },
+    "consulto.detail.data" : {
+      "localizations" : { "it" : { "stringUnit" : { "state" : "translated", "value" : "Data" } } }
+    },
+    "consulto.detail.problemaIniziale" : {
+      "localizations" : { "it" : { "stringUnit" : { "state" : "translated", "value" : "Problema iniziale" } } }
+    },
+    "consulto.detail.anamnesiProssima" : {
+      "localizations" : { "it" : { "stringUnit" : { "state" : "translated", "value" : "Anamnesi prossima" } } }
+    },
+    "consulto.detail.anamnesiProssima.empty" : {
+      "localizations" : { "it" : { "stringUnit" : { "state" : "translated", "value" : "Nessuna anamnesi prossima." } } }
+    },
+    "consulto.detail.primaVolta" : {
+      "localizations" : { "it" : { "stringUnit" : { "state" : "translated", "value" : "Prima volta" } } }
+    },
+    "consulto.detail.tipologia" : {
+      "localizations" : { "it" : { "stringUnit" : { "state" : "translated", "value" : "Tipologia" } } }
+    },
+    "consulto.detail.localizzazione" : {
+      "localizations" : { "it" : { "stringUnit" : { "state" : "translated", "value" : "Localizzazione" } } }
+    },
+    "consulto.detail.irradiazione" : {
+      "localizations" : { "it" : { "stringUnit" : { "state" : "translated", "value" : "Irradiazione" } } }
+    },
+    "consulto.detail.periodoInsorgenza" : {
+      "localizations" : { "it" : { "stringUnit" : { "state" : "translated", "value" : "Periodo di insorgenza" } } }
+    },
+    "consulto.detail.durata" : {
+      "localizations" : { "it" : { "stringUnit" : { "state" : "translated", "value" : "Durata" } } }
+    },
+    "consulto.detail.familiarita" : {
+      "localizations" : { "it" : { "stringUnit" : { "state" : "translated", "value" : "Familiarità" } } }
+    },
+    "consulto.detail.altreTerapie" : {
+      "localizations" : { "it" : { "stringUnit" : { "state" : "translated", "value" : "Altre terapie" } } }
+    },
+    "consulto.detail.varie" : {
+      "localizations" : { "it" : { "stringUnit" : { "state" : "translated", "value" : "Varie" } } }
+    },
+    "consulto.detail.esami" : {
+      "localizations" : { "it" : { "stringUnit" : { "state" : "translated", "value" : "Esami" } } }
+    },
+    "consulto.detail.esami.empty" : {
+      "localizations" : { "it" : { "stringUnit" : { "state" : "translated", "value" : "Nessun esame." } } }
+    },
+    "consulto.detail.esame.entry %lld" : {
+      "localizations" : { "it" : { "stringUnit" : { "state" : "translated", "value" : "Esame #%lld" } } }
+    },
+    "consulto.detail.trattamenti" : {
+      "localizations" : { "it" : { "stringUnit" : { "state" : "translated", "value" : "Trattamenti" } } }
+    },
+    "consulto.detail.trattamenti.empty" : {
+      "localizations" : { "it" : { "stringUnit" : { "state" : "translated", "value" : "Nessun trattamento." } } }
+    },
+    "consulto.detail.trattamento.entry %lld" : {
+      "localizations" : { "it" : { "stringUnit" : { "state" : "translated", "value" : "Trattamento #%lld" } } }
+    },
+    "consulto.detail.valutazioni" : {
+      "localizations" : { "it" : { "stringUnit" : { "state" : "translated", "value" : "Valutazioni" } } }
+    },
+    "consulto.detail.valutazioni.empty" : {
+      "localizations" : { "it" : { "stringUnit" : { "state" : "translated", "value" : "Nessuna valutazione." } } }
+    },
+    "consulto.detail.valutazione.entry %lld" : {
+      "localizations" : { "it" : { "stringUnit" : { "state" : "translated", "value" : "Valutazione #%lld" } } }
+    },
+    "consulto.form.data" : { "localizations" : { "it" : { "stringUnit" : { "state" : "translated", "value" : "Data del consulto" } } } },
+    "consulto.form.problemaIniziale" : { "localizations" : { "it" : { "stringUnit" : { "state" : "translated", "value" : "Problema iniziale" } } } },
+    "consulto.form.editTitle" : { "localizations" : { "it" : { "stringUnit" : { "state" : "translated", "value" : "Modifica consulto" } } } },
+    "consulto.form.saveError" : { "localizations" : { "it" : { "stringUnit" : { "state" : "translated", "value" : "Impossibile salvare. Controlla i dati e riprova." } } } },
+    "consulto.esame.data" : { "localizations" : { "it" : { "stringUnit" : { "state" : "translated", "value" : "Data" } } } },
+    "consulto.esame.descrizione" : { "localizations" : { "it" : { "stringUnit" : { "state" : "translated", "value" : "Descrizione" } } } },
+    "consulto.esame.tipo" : { "localizations" : { "it" : { "stringUnit" : { "state" : "translated", "value" : "Tipo" } } } },
+    "consulto.esame.addTitle" : { "localizations" : { "it" : { "stringUnit" : { "state" : "translated", "value" : "Nuovo esame" } } } },
+    "consulto.esame.editTitle" : { "localizations" : { "it" : { "stringUnit" : { "state" : "translated", "value" : "Modifica esame" } } } },
+    "consulto.trattamento.data" : { "localizations" : { "it" : { "stringUnit" : { "state" : "translated", "value" : "Data" } } } },
+    "consulto.trattamento.descrizione" : { "localizations" : { "it" : { "stringUnit" : { "state" : "translated", "value" : "Descrizione" } } } },
+    "consulto.trattamento.addTitle" : { "localizations" : { "it" : { "stringUnit" : { "state" : "translated", "value" : "Nuovo trattamento" } } } },
+    "consulto.trattamento.editTitle" : { "localizations" : { "it" : { "stringUnit" : { "state" : "translated", "value" : "Modifica trattamento" } } } },
+    "consulto.valutazione.strutturale" : { "localizations" : { "it" : { "stringUnit" : { "state" : "translated", "value" : "Strutturale" } } } },
+    "consulto.valutazione.cranioSacrale" : { "localizations" : { "it" : { "stringUnit" : { "state" : "translated", "value" : "Cranio sacrale" } } } },
+    "consulto.valutazione.akOrtodontica" : { "localizations" : { "it" : { "stringUnit" : { "state" : "translated", "value" : "AK ortodontica" } } } },
+    "consulto.valutazione.addTitle" : { "localizations" : { "it" : { "stringUnit" : { "state" : "translated", "value" : "Nuova valutazione" } } } },
+    "consulto.valutazione.editTitle" : { "localizations" : { "it" : { "stringUnit" : { "state" : "translated", "value" : "Modifica valutazione" } } } },
+    "consulto.anamnesiProssima.primaVolta" : { "localizations" : { "it" : { "stringUnit" : { "state" : "translated", "value" : "Prima volta" } } } },
+    "consulto.anamnesiProssima.tipologia" : { "localizations" : { "it" : { "stringUnit" : { "state" : "translated", "value" : "Tipologia" } } } },
+    "consulto.anamnesiProssima.localizzazione" : { "localizations" : { "it" : { "stringUnit" : { "state" : "translated", "value" : "Localizzazione" } } } },
+    "consulto.anamnesiProssima.irradiazione" : { "localizations" : { "it" : { "stringUnit" : { "state" : "translated", "value" : "Irradiazione" } } } },
+    "consulto.anamnesiProssima.periodoInsorgenza" : { "localizations" : { "it" : { "stringUnit" : { "state" : "translated", "value" : "Periodo di insorgenza" } } } },
+    "consulto.anamnesiProssima.durata" : { "localizations" : { "it" : { "stringUnit" : { "state" : "translated", "value" : "Durata" } } } },
+    "consulto.anamnesiProssima.familiarita" : { "localizations" : { "it" : { "stringUnit" : { "state" : "translated", "value" : "Familiarità" } } } },
+    "consulto.anamnesiProssima.altreTerapie" : { "localizations" : { "it" : { "stringUnit" : { "state" : "translated", "value" : "Altre terapie" } } } },
+    "consulto.anamnesiProssima.varie" : { "localizations" : { "it" : { "stringUnit" : { "state" : "translated", "value" : "Varie" } } } },
+    "consulto.anamnesiProssima.addTitle" : { "localizations" : { "it" : { "stringUnit" : { "state" : "translated", "value" : "Nuova anamnesi prossima" } } } },
+    "consulto.anamnesiProssima.editTitle" : { "localizations" : { "it" : { "stringUnit" : { "state" : "translated", "value" : "Modifica anamnesi prossima" } } } },
     "paziente.detail.anamnesiRemote" : {
       "localizations" : {
         "it" : {

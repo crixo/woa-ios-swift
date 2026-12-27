@@ -46,6 +46,15 @@ struct PazienteService {
             token: token
         )
     }
+
+    func patientGraph(id: Int) async throws -> PazienteGraph {
+        let token = try await auth.getIDToken()
+        return try await client.send(
+            PazienteGraph.self,
+            path: "pazienti/\(id)/graph",
+            token: token
+        )
+    }
 }
 
 private struct PazienteSearchResponse: Decodable {

@@ -1,0 +1,12 @@
+//
+//  Test.xcconfig
+//  woa-ios-swift
+//
+//  Created by Cristiano Degiorgis on 27/12/2026.
+//
+
+// Configuration settings file format documentation can be found at:
+// https://developer.apple.com/documentation/xcode/adding-a-build-configuration-file-to-your-project
+GOOGLE_IOS_CLIENT_ID = 735496277336-d8csilcga97a2289aseh4n22bu4nukqi.apps.googleusercontent.com
+// $() expands to an empty string, preventing // from being interpreted as a comment.
+WOA_API_BASE_URL = https:/$()/woa-backend-test.cristiano-deg.workers.dev

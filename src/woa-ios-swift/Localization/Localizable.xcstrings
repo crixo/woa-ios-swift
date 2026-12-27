@@ -91,6 +91,46 @@
         }
       }
     },
+    "paziente.detail.anamnesiRemote" : {
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Anamnesi remote"
+          }
+        }
+      }
+    },
+    "paziente.detail.anamnesiRemote.empty" : {
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nessuna anamnesi remota."
+          }
+        }
+      }
+    },
+    "paziente.detail.anamnesiRemote.entry %lld" : {
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Anamnesi remota #%lld"
+          }
+        }
+      }
+    },
+    "paziente.detail.anamnesiRemote.placeholder" : {
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dettaglio anamnesi remota"
+          }
+        }
+      }
+    },
     "paziente.detail.cap" : {
       "localizations" : {
         "it" : {
@@ -121,102 +161,12 @@
         }
       }
     },
-    "paziente.detail.contact" : {
-      "localizations" : {
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Dettagli"
-          }
-        }
-      }
-    },
-    "paziente.detail.header" : {
-      "localizations" : {
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Identificazione"
-          }
-        }
-      }
-    },
-    "paziente.detail.id" : {
-      "localizations" : {
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "ID"
-          }
-        }
-      }
-    },
     "paziente.detail.cognome" : {
       "localizations" : {
         "it" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Cognome"
-          }
-        }
-      }
-    },
-    "paziente.detail.nome" : {
-      "localizations" : {
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Nome"
-          }
-        }
-      }
-    },
-    "paziente.detail.properties" : {
-      "localizations" : {
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Tutte le proprietà"
-          }
-        }
-      }
-    },
-    "paziente.detail.anamnesiRemote" : {
-      "localizations" : {
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Anamnesi remote"
-          }
-        }
-      }
-    },
-    "paziente.detail.anamnesiRemote.empty" : {
-      "localizations" : {
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Nessuna anamnesi remota."
-          }
-        }
-      }
-    },
-    "paziente.detail.anamnesiRemote.placeholder" : {
-      "localizations" : {
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Dettaglio anamnesi remota"
-          }
-        }
-      }
-    },
-    "paziente.detail.anamnesiRemote.entry %lld" : {
-      "localizations" : {
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Anamnesi remota #%lld"
           }
         }
       }
@@ -241,6 +191,16 @@
         }
       }
     },
+    "paziente.detail.consulti.entry %lld" : {
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Consulto #%lld"
+          }
+        }
+      }
+    },
     "paziente.detail.consulti.placeholder" : {
       "localizations" : {
         "it" : {
@@ -251,12 +211,13 @@
         }
       }
     },
-    "paziente.detail.consulti.entry %lld" : {
+    "paziente.detail.contact" : {
+      "extractionState" : "stale",
       "localizations" : {
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Consulto #%lld"
+            "value" : "Dettagli"
           }
         }
       }
@@ -277,6 +238,26 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Email"
+          }
+        }
+      }
+    },
+    "paziente.detail.header" : {
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Identificazione"
+          }
+        }
+      }
+    },
+    "paziente.detail.id" : {
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ID"
           }
         }
       }
@@ -321,12 +302,32 @@
         }
       }
     },
+    "paziente.detail.nome" : {
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nome"
+          }
+        }
+      }
+    },
     "paziente.detail.professione" : {
       "localizations" : {
         "it" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Professione"
+          }
+        }
+      }
+    },
+    "paziente.detail.properties" : {
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tutte le proprietà"
           }
         }
       }

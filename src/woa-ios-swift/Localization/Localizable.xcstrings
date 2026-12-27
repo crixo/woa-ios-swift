@@ -197,6 +197,7 @@
     },
     "consulto.form.data" : { "localizations" : { "it" : { "stringUnit" : { "state" : "translated", "value" : "Data del consulto" } } } },
     "consulto.form.problemaIniziale" : { "localizations" : { "it" : { "stringUnit" : { "state" : "translated", "value" : "Problema iniziale" } } } },
+    "consulto.form.addTitle" : { "localizations" : { "it" : { "stringUnit" : { "state" : "translated", "value" : "Nuovo consulto" } } } },
     "consulto.form.editTitle" : { "localizations" : { "it" : { "stringUnit" : { "state" : "translated", "value" : "Modifica consulto" } } } },
     "consulto.form.saveError" : { "localizations" : { "it" : { "stringUnit" : { "state" : "translated", "value" : "Impossibile salvare. Controlla i dati e riprova." } } } },
     "consulto.esame.data" : { "localizations" : { "it" : { "stringUnit" : { "state" : "translated", "value" : "Data" } } } },
@@ -224,6 +225,13 @@
     "consulto.anamnesiProssima.varie" : { "localizations" : { "it" : { "stringUnit" : { "state" : "translated", "value" : "Varie" } } } },
     "consulto.anamnesiProssima.addTitle" : { "localizations" : { "it" : { "stringUnit" : { "state" : "translated", "value" : "Nuova anamnesi prossima" } } } },
     "consulto.anamnesiProssima.editTitle" : { "localizations" : { "it" : { "stringUnit" : { "state" : "translated", "value" : "Modifica anamnesi prossima" } } } },
+    "paziente.anamnesiRemota.tipo" : { "localizations" : { "it" : { "stringUnit" : { "state" : "translated", "value" : "Tipo (numero positivo)" } } } },
+    "paziente.anamnesiRemota.descrizione" : { "localizations" : { "it" : { "stringUnit" : { "state" : "translated", "value" : "Descrizione" } } } },
+    "paziente.anamnesiRemota.includeDate" : { "localizations" : { "it" : { "stringUnit" : { "state" : "translated", "value" : "Specificare una data" } } } },
+    "paziente.anamnesiRemota.data" : { "localizations" : { "it" : { "stringUnit" : { "state" : "translated", "value" : "Data" } } } },
+    "paziente.anamnesiRemota.addTitle" : { "localizations" : { "it" : { "stringUnit" : { "state" : "translated", "value" : "Nuova anamnesi remota" } } } },
+    "paziente.detail.anamnesiRemote.add" : { "localizations" : { "it" : { "stringUnit" : { "state" : "translated", "value" : "Aggiungi anamnesi remota" } } } },
+    "paziente.detail.consulti.add" : { "localizations" : { "it" : { "stringUnit" : { "state" : "translated", "value" : "Aggiungi consulto" } } } },
     "paziente.detail.anamnesiRemote" : {
       "localizations" : {
         "it" : {

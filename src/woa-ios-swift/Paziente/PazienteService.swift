@@ -143,6 +143,34 @@ struct PazienteService {
         }
     }
 
+    func createAnamnesiRemota(patientId: Int, data: String?, tipo: Int, descrizione: String?) async throws -> AnamnesiRemota {
+        let token = try await tokenProvider()
+        let body = try JSONEncoder().encode(
+            AnamnesiRemotaRequest(data: data, tipo: tipo, descrizione: descrizione)
+        )
+        return try await client.send(
+            AnamnesiRemota.self,
+            path: "pazienti/\(patientId)/anamnesi-remote",
+            method: "POST",
+            body: body,
+            token: token
+        )
+    }
+
+    func createConsulto(patientId: Int, data: String, problemaIniziale: String?) async throws -> Consulto {
+        let token = try await tokenProvider()
+        let body = try JSONEncoder().encode(
+            ConsultoRequest(data: data, problemaIniziale: problemaIniziale)
+        )
+        return try await client.send(
+            Consulto.self,
+            path: "pazienti/\(patientId)/consulti",
+            method: "POST",
+            body: body,
+            token: token
+        )
+    }
+
     func updateConsulto(patientId: Int, consultoId: Int, data: String, problemaIniziale: String?) async throws -> Consulto {
         let token = try await tokenProvider()
         let body = try JSONEncoder().encode(
@@ -280,6 +308,12 @@ private enum PatientDetailsError: LocalizedError {
 private struct PazienteCreateRequest: Encodable {
     let cognome: String
     let nome: String
+}
+
+private struct AnamnesiRemotaRequest: Encodable {
+    let data: String?
+    let tipo: Int
+    let descrizione: String?
 }
 
 private struct ConsultoRequest: Encodable {

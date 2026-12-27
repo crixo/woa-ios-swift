@@ -3,13 +3,21 @@ Patient details view must contain 4 sections: a header to identify the patient, 
 
 # Constraints
 - While the header section is always visible, the other 3 sections are collapsable.
-- Each sreen view contains a button to navigate back to the previous view
+- Each screen view contains a button to navigate back to the previous view
 
 # Acceptance criteria
 - When the 3 collapsable sections are hidden, only the section title is visible
 - The header contains (`ID`), `cognome`, `nome`, `data_nascita`.
 - The second section contains all patient properties
 - The thirth and fourth sections contains minimal data to idetify the entry and a button to navigate entity details. Do not implement the full view for now, just create a placeholder to allow navigation
+- In the third and fourth sections, `anamnesi remote` and `consulti`, if no entries are available, display a message indicating that the list is empty and provide a button to create a new entry in a dedicated view.
+
+## Creating entries
+
+When either collection is empty, its expanded section links to a dedicated creation form. Saving sends `POST /pazienti/{patientId}/anamnesi-remote` or `POST /pazienti/{patientId}/consulti` and immediately adds the returned entry to the patient details. Remote anamnesis requires a positive type and optionally accepts a date and description; consultation requires a date and optionally accepts an initial problem.
+
+The forms are `AnamnesiRemotaFormView.swift` and `ConsultoCreateView.swift`; requests are implemented in `PazienteService.swift`. API tests are in `tests/Paziente/PazienteAPITests.swift` and run with `bash scripts/test.sh` on macOS with Xcode.
+
 
 ## What it does
 The patient detail screen loads the patient and related entities through individual REST endpoints and shows a non-collapsible identification header. Patient properties, remote anamneses and consultations are presented in collapsible sections. Remote anamneses navigate to a placeholder; consultations open the consultation detail screen.

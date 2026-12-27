@@ -122,6 +122,70 @@ final class PazienteAPITests: XCTestCase {
     }
 
     @MainActor
+    func testCreatePatientDetailsUsesDocumentedRequestsAndDecodesResponses() async throws {
+        let session = makeCreationSession()
+        defer { session.invalidateAndCancel() }
+        let service = PazienteService(
+            client: APIClient(baseURL: "https://create.example.test", session: session),
+            tokenProvider: { "test-token" }
+        )
+
+        let anamnesi = try await service.createAnamnesiRemota(
+            patientId: 17,
+            data: "2026-01-11T09:00:00Z",
+            tipo: 2,
+            descrizione: "Descrizione"
+        )
+        XCTAssertEqual(anamnesi.id, 12)
+        XCTAssertEqual(anamnesi.tipo, 2)
+
+        let consulto = try await service.createConsulto(
+            patientId: 17,
+            data: "2026-01-11T09:00:00Z",
+            problemaIniziale: "Problema"
+        )
+        XCTAssertEqual(consulto.id, 13)
+        XCTAssertEqual(consulto.problemaIniziale, "Problema")
+    }
+
+    @MainActor
+    func testCreatePatientDetailsOmitsOptionalFieldsAndPropagatesFailures() async throws {
+        let session = makeCreationSession()
+        defer { session.invalidateAndCancel() }
+        let client = APIClient(baseURL: "https://minimal.example.test", session: session)
+        let service = PazienteService(client: client, tokenProvider: { "test-token" })
+        let anamnesi = try await service.createAnamnesiRemota(
+            patientId: 17, data: nil, tipo: 2, descrizione: nil
+        )
+        XCTAssertNil(anamnesi.data)
+        let consulto = try await service.createConsulto(
+            patientId: 17, data: "2026-01-11T09:00:00Z", problemaIniziale: nil
+        )
+        XCTAssertNil(consulto.problemaIniziale)
+
+        let failingService = PazienteService(
+            client: APIClient(baseURL: "https://failure.example.test", session: session),
+            tokenProvider: { "test-token" }
+        )
+        do {
+            _ = try await failingService.createAnamnesiRemota(
+                patientId: 17, data: nil, tipo: 2, descrizione: nil
+            )
+            XCTFail("An unsuccessful creation must throw")
+        } catch {
+            XCTAssertFalse(error is CancellationError)
+        }
+        do {
+            _ = try await failingService.createConsulto(
+                patientId: 17, data: "2026-01-11T09:00:00Z", problemaIniziale: nil
+            )
+            XCTFail("An unsuccessful creation must throw")
+        } catch {
+            XCTAssertFalse(error is CancellationError)
+        }
+    }
+
+    @MainActor
     func testPatientDetailsPropagateCollectionFailure() async {
         let session = makeDetailsSession()
         defer { session.invalidateAndCancel() }
@@ -163,6 +227,65 @@ final class PazienteAPITests: XCTestCase {
         configuration.protocolClasses = [PatientDetailsURLProtocol.self]
         return URLSession(configuration: configuration)
     }
+
+    private func makeCreationSession() -> URLSession {
+        let configuration = URLSessionConfiguration.ephemeral
+        configuration.protocolClasses = [PatientCreationURLProtocol.self]
+        return URLSession(configuration: configuration)
+    }
+}
+
+private final class PatientCreationURLProtocol: URLProtocol {
+    override class func canInit(with request: URLRequest) -> Bool { true }
+
+    override class func canonicalRequest(for request: URLRequest) -> URLRequest { request }
+
+    override func startLoading() {
+        do {
+            let url = try XCTUnwrap(request.url)
+            XCTAssertEqual(request.httpMethod, "POST")
+            XCTAssertEqual(request.value(forHTTPHeaderField: "Authorization"), "Bearer test-token")
+            XCTAssertEqual(request.value(forHTTPHeaderField: "Content-Type"), "application/json")
+            let data = try XCTUnwrap(request.httpBody)
+            let payload = try XCTUnwrap(JSONSerialization.jsonObject(with: data) as? [String: Any])
+            let minimal = url.host != "create.example.test"
+            let responseBody: [String: Any]
+            switch url.path {
+            case "/pazienti/17/anamnesi-remote":
+                XCTAssertEqual(payload["tipo"] as? Int, 2)
+                XCTAssertEqual(payload["data"] as? String, minimal ? nil : "2026-01-11T09:00:00Z")
+                XCTAssertEqual(payload["descrizione"] as? String, minimal ? nil : "Descrizione")
+                XCTAssertEqual(Set(payload.keys), minimal ? ["tipo"] : ["tipo", "data", "descrizione"])
+                responseBody = [
+                    "ID": 12, "ID_paziente": 17, "tipo": 2,
+                    "data": payload["data"] ?? NSNull(),
+                    "descrizione": payload["descrizione"] ?? NSNull()
+                ]
+            case "/pazienti/17/consulti":
+                XCTAssertEqual(payload["data"] as? String, "2026-01-11T09:00:00Z")
+                XCTAssertEqual(payload["problema_iniziale"] as? String, minimal ? nil : "Problema")
+                XCTAssertEqual(Set(payload.keys), minimal ? ["data"] : ["data", "problema_iniziale"])
+                responseBody = [
+                    "ID": 13, "ID_paziente": 17, "data": "2026-01-11T09:00:00Z",
+                    "problema_iniziale": payload["problema_iniziale"] ?? NSNull()
+                ]
+            default:
+                throw URLError(.unsupportedURL)
+            }
+            let status = url.host == "failure.example.test" ? 500 : 201
+            let response = try XCTUnwrap(
+                HTTPURLResponse(url: url, statusCode: status, httpVersion: nil, headerFields: nil)
+            )
+            client?.urlProtocol(self, didReceive: response, cacheStoragePolicy: .notAllowed)
+            client?.urlProtocol(self, didLoad: try JSONSerialization.data(withJSONObject: responseBody))
+            client?.urlProtocolDidFinishLoading(self)
+        } catch {
+            XCTFail("Invalid creation fixture request: \(error)")
+            client?.urlProtocol(self, didFailWithError: error)
+        }
+    }
+
+    override func stopLoading() {}
 }
 
 private final class PatientDetailsURLProtocol: URLProtocol {

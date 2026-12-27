@@ -4,10 +4,14 @@ import os
 
 struct PazienteDetailView: View {
     @State private var viewModel: PazienteDetailViewModel
+    @State private var showingAnamnesiForm = false
+    @State private var showingConsultoForm = false
     private let service: PazienteService
+    private let patientID: Int
 
     init(service: PazienteService, patientID: Int) {
         self.service = service
+        self.patientID = patientID
         _viewModel = State(
             initialValue: PazienteDetailViewModel(service: service, patientID: patientID)
         )
@@ -39,6 +43,9 @@ struct PazienteDetailView: View {
                 DisclosureGroup("paziente.detail.anamnesiRemote") {
                     if graph.anamnesiRemote.isEmpty {
                         Text("paziente.detail.anamnesiRemote.empty")
+                        Button("paziente.detail.anamnesiRemote.add") {
+                            showingAnamnesiForm = true
+                        }
                     } else {
                         ForEach(graph.anamnesiRemote) { anamnesi in
                             NavigationLink {
@@ -59,6 +66,9 @@ struct PazienteDetailView: View {
                 DisclosureGroup("paziente.detail.consulti") {
                     if graph.consulti.isEmpty {
                         Text("paziente.detail.consulti.empty")
+                        Button("paziente.detail.consulti.add") {
+                            showingConsultoForm = true
+                        }
                     } else {
                         ForEach(graph.consulti) { consultationGraph in
                             let consulto = consultationGraph.consulto
@@ -90,6 +100,16 @@ struct PazienteDetailView: View {
             }
         }
         .navigationTitle("paziente.detail.title")
+        .navigationDestination(isPresented: $showingAnamnesiForm) {
+            AnamnesiRemotaFormView(service: service, patientID: patientID) {
+                viewModel.addAnamnesiRemota($0)
+            }
+        }
+        .navigationDestination(isPresented: $showingConsultoForm) {
+            ConsultoCreateView(service: service, patientID: patientID) {
+                viewModel.addConsulto($0)
+            }
+        }
         .task {
             await viewModel.load()
         }
@@ -142,5 +162,36 @@ private final class PazienteDetailViewModel {
             AppLogger.patients.error("Loading patient details failed")
             errorMessage = String(localized: "paziente.detail.loadError")
         }
+    }
+
+    func addAnamnesiRemota(_ anamnesi: AnamnesiRemota) {
+        guard let graph else {
+            AppLogger.patients.error("Cannot add remote anamnesis without patient details")
+            return
+        }
+        self.graph = PazienteGraph(
+            paziente: graph.paziente,
+            anamnesiRemote: graph.anamnesiRemote + [anamnesi],
+            consulti: graph.consulti
+        )
+    }
+
+    func addConsulto(_ consulto: Consulto) {
+        guard let graph else {
+            AppLogger.patients.error("Cannot add consultation without patient details")
+            return
+        }
+        let consultationGraph = ConsultoGraph(
+            consulto: consulto,
+            esami: [],
+            trattamenti: [],
+            valutazioni: [],
+            anamnesiProssima: nil
+        )
+        self.graph = PazienteGraph(
+            paziente: graph.paziente,
+            anamnesiRemote: graph.anamnesiRemote,
+            consulti: graph.consulti + [consultationGraph]
+        )
     }
 }

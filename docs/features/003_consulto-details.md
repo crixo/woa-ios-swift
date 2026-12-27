@@ -18,9 +18,15 @@ Consulto Details screen view contains a header section with all consulto's prope
 
 The consultation detail is reached from the patient details. Its in-memory data is assembled from individual REST responses, not a backend graph endpoint. The header is non-collapsible and the anamnesi prossima, esami, trattamenti and valutazioni sections use disclosure groups.
 
+Consultation details and its forms use the navigation stack's back button.
+
+The esami, trattamenti and valutazioni sections show an empty message when appropriate and always offer an add action when expanded, including when entries already exist.
+
 Consultations are retrieved with `GET /pazienti/{patientId}/consulti`. For each consultation, all pages are retrieved from `GET /pazienti/{patientId}/consulti/{consultationId}/esami`, `/trattamenti`, `/valutazioni` and `/anamnesi-prossime`. An empty anamnesi-prossime collection enables creation; one entry enables editing. Multiple entries are reported as a loading error because the detail screen represents a single anamnesi prossima.
 
 The consultation and collection forms use the REST endpoints defined in `backend-reference/woa-openapi.json`. The anamnesi prossima form and service share the nested `AnamnesiProssima.AnamnesiProssimaRequest` payload type. A saved form updates the in-memory graph so the detail screen reflects the result without a separate reload.
+
+Date fields use date-only pickers and read-only dates use `dd/MM/yyyy` in the device's local time zone. Existing timestamps are preserved when the date is not edited; the API still receives ISO date-time strings.
 
 ## Key files
 

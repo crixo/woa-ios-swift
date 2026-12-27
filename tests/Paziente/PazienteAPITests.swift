@@ -61,6 +61,33 @@ final class PazienteAPITests: XCTestCase {
         XCTAssertEqual(patient.dataNascita, "1980-02-03")
     }
 
+    @MainActor
+    func testPatientDatesDisplayInDayMonthYearFormat() throws {
+        let utc = try XCTUnwrap(TimeZone(secondsFromGMT: 0))
+        XCTAssertEqual(PatientDate.display("1980-02-03", timeZone: utc), "03/02/1980")
+        XCTAssertEqual(PatientDate.display("2026-01-11T09:00:00Z", timeZone: utc), "11/01/2026")
+        XCTAssertEqual(PatientDate.display("2026-01-11T09:00:00.000Z", timeZone: utc), "11/01/2026")
+        XCTAssertEqual(PatientDate.display("2026-01-11T09:00:00+02:00", timeZone: utc), "11/01/2026")
+        XCTAssertNil(PatientDate.display(nil, timeZone: utc))
+    }
+
+    @MainActor
+    func testPatientDateParsingRejectsInvalidDatesAndUsesLocalDayForTimestamps() throws {
+        let utc = try XCTUnwrap(TimeZone(secondsFromGMT: 0))
+        let easternTime = try XCTUnwrap(TimeZone(secondsFromGMT: 14 * 60 * 60))
+        XCTAssertNil(PatientDate.parse("2026-02-30", timeZone: utc))
+        XCTAssertNil(PatientDate.parse("not-a-date", timeZone: utc))
+        XCTAssertEqual(
+            PatientDate.display("not-a-date", timeZone: utc),
+            String(localized: "common.date.invalid")
+        )
+        XCTAssertEqual(
+            PatientDate.display("2025-12-31T12:30:00Z", timeZone: easternTime),
+            "01/01/2026"
+        )
+        XCTAssertEqual(PatientDate.display("1980-02-03", timeZone: easternTime), "03/02/1980")
+    }
+
     func testAnamnesiProssimaRequestEncodesTheOpenAPIFieldNames() throws {
         let request = AnamnesiProssima.AnamnesiProssimaRequest(
             primaVolta: "Ieri",

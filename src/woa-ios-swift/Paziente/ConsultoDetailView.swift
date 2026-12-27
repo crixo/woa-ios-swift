@@ -2,7 +2,6 @@ import SwiftUI
 import os
 
 struct ConsultoDetailView: View {
-    @Environment(\.dismiss) private var dismiss
     @State private var graph: ConsultoGraph
     private let service: PazienteService
 
@@ -15,7 +14,7 @@ struct ConsultoDetailView: View {
         List {
             Section("consulto.detail.header") {
                 detailRow("consulto.detail.id", value: String(graph.consulto.id))
-                detailRow("consulto.detail.data", value: graph.consulto.data)
+                detailRow("consulto.detail.data", value: PatientDate.display(graph.consulto.data))
                 detailRow("consulto.detail.problemaIniziale", value: graph.consulto.problemaIniziale)
             }
 
@@ -54,7 +53,7 @@ struct ConsultoDetailView: View {
                 }
             }
 
-            DisclosureGroup {
+            DisclosureGroup("consulto.detail.esami") {
                 if graph.esami.isEmpty {
                     Text("consulto.detail.esami.empty")
                 } else {
@@ -71,19 +70,14 @@ struct ConsultoDetailView: View {
                         }
                     }
                 }
-            } label: {
-                HStack {
-                    Text("consulto.detail.esami")
-                    Spacer()
-                    NavigationLink {
-                        EsameFormView(service: service, graph: $graph, esame: nil)
-                    } label: {
-                        Label("consulto.detail.add", systemImage: "plus")
-                    }
+                NavigationLink {
+                    EsameFormView(service: service, graph: $graph, esame: nil)
+                } label: {
+                    Label("consulto.detail.add", systemImage: "plus")
                 }
             }
 
-            DisclosureGroup {
+            DisclosureGroup("consulto.detail.trattamenti") {
                 if graph.trattamenti.isEmpty {
                     Text("consulto.detail.trattamenti.empty")
                 } else {
@@ -100,19 +94,14 @@ struct ConsultoDetailView: View {
                         }
                     }
                 }
-            } label: {
-                HStack {
-                    Text("consulto.detail.trattamenti")
-                    Spacer()
-                    NavigationLink {
-                        TrattamentoFormView(service: service, graph: $graph, trattamento: nil)
-                    } label: {
-                        Label("consulto.detail.add", systemImage: "plus")
-                    }
+                NavigationLink {
+                    TrattamentoFormView(service: service, graph: $graph, trattamento: nil)
+                } label: {
+                    Label("consulto.detail.add", systemImage: "plus")
                 }
             }
 
-            DisclosureGroup {
+            DisclosureGroup("consulto.detail.valutazioni") {
                 if graph.valutazioni.isEmpty {
                     Text("consulto.detail.valutazioni.empty")
                 } else {
@@ -124,25 +113,15 @@ struct ConsultoDetailView: View {
                         }
                     }
                 }
-            } label: {
-                HStack {
-                    Text("consulto.detail.valutazioni")
-                    Spacer()
-                    NavigationLink {
-                        ValutazioneFormView(service: service, graph: $graph, valutazione: nil)
-                    } label: {
-                        Label("consulto.detail.add", systemImage: "plus")
-                    }
+                NavigationLink {
+                    ValutazioneFormView(service: service, graph: $graph, valutazione: nil)
+                } label: {
+                    Label("consulto.detail.add", systemImage: "plus")
                 }
             }
         }
         .navigationTitle("consulto.detail.title")
         .toolbar {
-            ToolbarItem(placement: .topBarLeading) {
-                Button("consulto.detail.back", systemImage: "chevron.left") {
-                    dismiss()
-                }
-            }
             ToolbarItem(placement: .primaryAction) {
                 NavigationLink {
                     ConsultoFormView(

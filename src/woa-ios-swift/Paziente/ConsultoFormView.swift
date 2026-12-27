@@ -3,7 +3,7 @@ import os
 
 struct ConsultoFormView: View {
     @Environment(\.dismiss) private var dismiss
-    @State private var data: String
+    @State private var data: String?
     @State private var problemaIniziale: String
     @State private var errorMessage: String?
     @Binding private var graph: ConsultoGraph
@@ -20,17 +20,14 @@ struct ConsultoFormView: View {
 
     var body: some View {
         Form {
-            TextField("consulto.form.data", text: $data)
+            PatientDateField("consulto.form.data", value: $data, required: true)
             TextField("consulto.form.problemaIniziale", text: $problemaIniziale)
         }
         .navigationTitle("consulto.form.editTitle")
         .toolbar {
-            ToolbarItem(placement: .topBarLeading) {
-                Button("common.cancel") { dismiss() }
-            }
             ToolbarItem(placement: .primaryAction) {
                 Button("common.save") { Task { await save() } }
-                    .disabled(data.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
+                    .disabled(data.flatMap { PatientDate.parse($0) } == nil)
             }
         }
         .alert("common.error", isPresented: Binding(get: { errorMessage != nil }, set: { if !$0 { errorMessage = nil } })) {
@@ -41,6 +38,10 @@ struct ConsultoFormView: View {
     }
 
     private func save() async {
+        guard let data, PatientDate.parse(data) != nil else {
+            AppLogger.patients.error("Cannot save consultation with an invalid date")
+            return
+        }
         do {
             let updated = try await service.updateConsulto(
                 patientId: consulto.patientId,

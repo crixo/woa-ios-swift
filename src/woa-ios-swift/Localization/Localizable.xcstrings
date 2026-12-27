@@ -51,6 +51,9 @@
         }
       }
     },
+    "common.date.include" : { "localizations" : { "it" : { "stringUnit" : { "state" : "translated", "value" : "Specificare una data" } } } },
+    "common.date.invalid" : { "localizations" : { "it" : { "stringUnit" : { "state" : "translated", "value" : "Data non valida" } } } },
+    "common.date.replace" : { "localizations" : { "it" : { "stringUnit" : { "state" : "translated", "value" : "Scegli una nuova data" } } } },
     "common.error" : {
       "localizations" : {
         "it" : {
@@ -227,7 +230,6 @@
     "consulto.anamnesiProssima.editTitle" : { "localizations" : { "it" : { "stringUnit" : { "state" : "translated", "value" : "Modifica anamnesi prossima" } } } },
     "paziente.anamnesiRemota.tipo" : { "localizations" : { "it" : { "stringUnit" : { "state" : "translated", "value" : "Tipo (numero positivo)" } } } },
     "paziente.anamnesiRemota.descrizione" : { "localizations" : { "it" : { "stringUnit" : { "state" : "translated", "value" : "Descrizione" } } } },
-    "paziente.anamnesiRemota.includeDate" : { "localizations" : { "it" : { "stringUnit" : { "state" : "translated", "value" : "Specificare una data" } } } },
     "paziente.anamnesiRemota.data" : { "localizations" : { "it" : { "stringUnit" : { "state" : "translated", "value" : "Data" } } } },
     "paziente.anamnesiRemota.addTitle" : { "localizations" : { "it" : { "stringUnit" : { "state" : "translated", "value" : "Nuova anamnesi remota" } } } },
     "paziente.detail.anamnesiRemote.add" : { "localizations" : { "it" : { "stringUnit" : { "state" : "translated", "value" : "Aggiungi anamnesi remota" } } } },

@@ -46,7 +46,6 @@ struct AnamnesiProssimaFormView: View {
         }
         .navigationTitle(anamnesi == nil ? "consulto.anamnesiProssima.addTitle" : "consulto.anamnesiProssima.editTitle")
         .toolbar {
-            ToolbarItem(placement: .topBarLeading) { Button("common.cancel") { dismiss() } }
             ToolbarItem(placement: .primaryAction) { Button("common.save") { Task { await save() } } }
         }
         .alert("common.error", isPresented: Binding(get: { errorMessage != nil }, set: { if !$0 { errorMessage = nil } })) {

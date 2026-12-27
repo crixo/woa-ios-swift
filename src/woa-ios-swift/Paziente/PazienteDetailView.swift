@@ -26,7 +26,7 @@ struct PazienteDetailView: View {
                     detailRow("paziente.detail.id", value: String(graph.paziente.id))
                     detailRow("paziente.detail.cognome", value: graph.paziente.cognome)
                     detailRow("paziente.detail.nome", value: graph.paziente.nome)
-                    detailRow("paziente.detail.dataNascita", value: graph.paziente.dataNascita)
+                    detailRow("paziente.detail.dataNascita", value: PatientDate.display(graph.paziente.dataNascita))
                 }
 
                 DisclosureGroup("paziente.detail.properties") {
@@ -43,9 +43,6 @@ struct PazienteDetailView: View {
                 DisclosureGroup("paziente.detail.anamnesiRemote") {
                     if graph.anamnesiRemote.isEmpty {
                         Text("paziente.detail.anamnesiRemote.empty")
-                        Button("paziente.detail.anamnesiRemote.add") {
-                            showingAnamnesiForm = true
-                        }
                     } else {
                         ForEach(graph.anamnesiRemote) { anamnesi in
                             NavigationLink {
@@ -53,7 +50,7 @@ struct PazienteDetailView: View {
                             } label: {
                                 VStack(alignment: .leading) {
                                     Text("paziente.detail.anamnesiRemote.entry \(anamnesi.id)")
-                                    if let data = anamnesi.data, !data.isEmpty {
+                                    if let data = PatientDate.display(anamnesi.data) {
                                         Text(data)
                                             .foregroundStyle(.secondary)
                                     }
@@ -61,14 +58,14 @@ struct PazienteDetailView: View {
                             }
                         }
                     }
+                    Button("paziente.detail.anamnesiRemote.add") {
+                        showingAnamnesiForm = true
+                    }
                 }
 
                 DisclosureGroup("paziente.detail.consulti") {
                     if graph.consulti.isEmpty {
                         Text("paziente.detail.consulti.empty")
-                        Button("paziente.detail.consulti.add") {
-                            showingConsultoForm = true
-                        }
                     } else {
                         ForEach(graph.consulti) { consultationGraph in
                             let consulto = consultationGraph.consulto
@@ -80,11 +77,14 @@ struct PazienteDetailView: View {
                             } label: {
                                 VStack(alignment: .leading) {
                                     Text("paziente.detail.consulti.entry \(consulto.id)")
-                                    Text(consulto.data)
+                                    Text(PatientDate.display(consulto.data) ?? String(localized: "common.date.invalid"))
                                         .foregroundStyle(.secondary)
                                 }
                             }
                         }
+                    }
+                    Button("paziente.detail.consulti.add") {
+                        showingConsultoForm = true
                     }
                 }
             } else if viewModel.errorMessage != nil {

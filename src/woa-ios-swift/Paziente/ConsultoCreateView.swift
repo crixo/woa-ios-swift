@@ -15,14 +15,11 @@ struct ConsultoCreateView: View {
 
     var body: some View {
         Form {
-            DatePicker("consulto.form.data", selection: $data)
+            DatePicker("consulto.form.data", selection: $data, displayedComponents: .date)
             TextField("consulto.form.problemaIniziale", text: $problemaIniziale)
         }
         .navigationTitle("consulto.form.addTitle")
         .toolbar {
-            ToolbarItem(placement: .topBarLeading) {
-                Button("common.cancel") { dismiss() }
-            }
             ToolbarItem(placement: .primaryAction) {
                 Button("common.save") { Task { await save() } }
                     .disabled(isSaving)

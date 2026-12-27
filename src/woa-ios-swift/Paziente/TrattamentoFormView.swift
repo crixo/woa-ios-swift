@@ -3,7 +3,7 @@ import os
 
 struct TrattamentoFormView: View {
     @Environment(\.dismiss) private var dismiss
-    @State private var data: String
+    @State private var data: String?
     @State private var descrizione: String
     @State private var errorMessage: String?
     @Binding private var graph: ConsultoGraph
@@ -14,19 +14,21 @@ struct TrattamentoFormView: View {
         self.service = service
         _graph = graph
         self.trattamento = trattamento
-        _data = State(initialValue: trattamento?.data ?? "")
+        _data = State(initialValue: trattamento?.data)
         _descrizione = State(initialValue: trattamento?.descrizione ?? "")
     }
 
     var body: some View {
         Form {
-            TextField("consulto.trattamento.data", text: $data)
+            PatientDateField("consulto.trattamento.data", value: $data)
             TextField("consulto.trattamento.descrizione", text: $descrizione)
         }
         .navigationTitle(trattamento == nil ? "consulto.trattamento.addTitle" : "consulto.trattamento.editTitle")
         .toolbar {
-            ToolbarItem(placement: .topBarLeading) { Button("common.cancel") { dismiss() } }
-            ToolbarItem(placement: .primaryAction) { Button("common.save") { Task { await save() } } }
+            ToolbarItem(placement: .primaryAction) {
+                Button("common.save") { Task { await save() } }
+                    .disabled(data != nil && data.flatMap { PatientDate.parse($0) } == nil)
+            }
         }
         .alert("common.error", isPresented: Binding(get: { errorMessage != nil }, set: { if !$0 { errorMessage = nil } })) {
             Button("common.ok", role: .cancel) {}
@@ -34,6 +36,10 @@ struct TrattamentoFormView: View {
     }
 
     private func save() async {
+        guard data == nil || data.flatMap({ PatientDate.parse($0) }) != nil else {
+            AppLogger.patients.error("Cannot save treatment with an invalid date")
+            return
+        }
         do {
             let saved: Trattamento
             if let trattamento {
@@ -41,7 +47,7 @@ struct TrattamentoFormView: View {
                     patientId: graph.consulto.patientId,
                     consultoId: graph.consulto.id,
                     trattamentoId: trattamento.id,
-                    data: data.isEmpty ? nil : data,
+                    data: data,
                     descrizione: descrizione.isEmpty ? nil : descrizione
                 )
                 graph.trattamenti = graph.trattamenti.map { $0.id == saved.id ? saved : $0 }
@@ -49,7 +55,7 @@ struct TrattamentoFormView: View {
                 saved = try await service.createTrattamento(
                     patientId: graph.consulto.patientId,
                     consultoId: graph.consulto.id,
-                    data: data.isEmpty ? nil : data,
+                    data: data,
                     descrizione: descrizione.isEmpty ? nil : descrizione
                 )
                 graph.trattamenti.append(saved)

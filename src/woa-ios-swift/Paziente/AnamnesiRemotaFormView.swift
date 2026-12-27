@@ -25,16 +25,13 @@ struct AnamnesiRemotaFormView: View {
             TextField("paziente.anamnesiRemota.tipo", text: $tipo)
                 .keyboardType(.numberPad)
             TextField("paziente.anamnesiRemota.descrizione", text: $descrizione)
-            Toggle("paziente.anamnesiRemota.includeDate", isOn: $includeDate)
+            Toggle("common.date.include", isOn: $includeDate)
             if includeDate {
-                DatePicker("paziente.anamnesiRemota.data", selection: $data)
+                DatePicker("paziente.anamnesiRemota.data", selection: $data, displayedComponents: .date)
             }
         }
         .navigationTitle("paziente.anamnesiRemota.addTitle")
         .toolbar {
-            ToolbarItem(placement: .topBarLeading) {
-                Button("common.cancel") { dismiss() }
-            }
             ToolbarItem(placement: .primaryAction) {
                 Button("common.save") { Task { await save() } }
                     .disabled(isSaving || !canSave)

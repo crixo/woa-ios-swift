@@ -3,7 +3,7 @@ import os
 
 struct EsameFormView: View {
     @Environment(\.dismiss) private var dismiss
-    @State private var data: String
+    @State private var data: String?
     @State private var descrizione: String
     @State private var tipo: String
     @State private var errorMessage: String?
@@ -15,24 +15,23 @@ struct EsameFormView: View {
         self.service = service
         _graph = graph
         self.esame = esame
-        _data = State(initialValue: esame?.data ?? "")
+        _data = State(initialValue: esame?.data)
         _descrizione = State(initialValue: esame?.descrizione ?? "")
         _tipo = State(initialValue: esame.map { String($0.tipo) } ?? "")
     }
 
     var body: some View {
         Form {
-            TextField("consulto.esame.data", text: $data)
+            PatientDateField("consulto.esame.data", value: $data)
             TextField("consulto.esame.descrizione", text: $descrizione)
             TextField("consulto.esame.tipo", text: $tipo)
                 .keyboardType(.numberPad)
         }
         .navigationTitle(esame == nil ? "consulto.esame.addTitle" : "consulto.esame.editTitle")
         .toolbar {
-            ToolbarItem(placement: .topBarLeading) { Button("common.cancel") { dismiss() } }
             ToolbarItem(placement: .primaryAction) {
                 Button("common.save") { Task { await save() } }
-                    .disabled(Int(tipo) == nil)
+                    .disabled(Int(tipo) == nil || (data != nil && data.flatMap { PatientDate.parse($0) } == nil))
             }
         }
         .alert("common.error", isPresented: Binding(get: { errorMessage != nil }, set: { if !$0 { errorMessage = nil } })) {
@@ -42,6 +41,10 @@ struct EsameFormView: View {
 
     private func save() async {
         guard let tipoValue = Int(tipo) else { return }
+        guard data == nil || data.flatMap({ PatientDate.parse($0) }) != nil else {
+            AppLogger.patients.error("Cannot save exam with an invalid date")
+            return
+        }
         do {
             let saved: Esame
             if let esame {
@@ -49,7 +52,7 @@ struct EsameFormView: View {
                     patientId: graph.consulto.patientId,
                     consultoId: graph.consulto.id,
                     esameId: esame.id,
-                    data: data.isEmpty ? nil : data,
+                    data: data,
                     descrizione: descrizione.isEmpty ? nil : descrizione,
                     tipo: tipoValue
                 )
@@ -58,7 +61,7 @@ struct EsameFormView: View {
                 saved = try await service.createEsame(
                     patientId: graph.consulto.patientId,
                     consultoId: graph.consulto.id,
-                    data: data.isEmpty ? nil : data,
+                    data: data,
                     descrizione: descrizione.isEmpty ? nil : descrizione,
                     tipo: tipoValue
                 )

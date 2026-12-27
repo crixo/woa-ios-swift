@@ -46,12 +46,12 @@ struct PatientDateField: View {
                     selectedDate = Date()
                     value = formattedDate(selectedDate)
                 }
-
-                private func formattedDate(_ date: Date) -> String {
-                    dateOnly ? PatientDate.dateOnly(date) : ISO8601DateFormatter().string(from: date)
-                }
             }
         }
+    }
+
+    private func formattedDate(_ date: Date) -> String {
+        dateOnly ? PatientDate.dateOnly(date) : ISO8601DateFormatter().string(from: date)
     }
 }
 

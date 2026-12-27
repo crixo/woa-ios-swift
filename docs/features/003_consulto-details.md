@@ -20,7 +20,7 @@ The consultation detail is reached from the patient details. Its in-memory data 
 
 Consultations are retrieved with `GET /pazienti/{patientId}/consulti`. For each consultation, all pages are retrieved from `GET /pazienti/{patientId}/consulti/{consultationId}/esami`, `/trattamenti`, `/valutazioni` and `/anamnesi-prossime`. An empty anamnesi-prossime collection enables creation; one entry enables editing. Multiple entries are reported as a loading error because the detail screen represents a single anamnesi prossima.
 
-The consultation and collection forms use the REST endpoints defined in `backend-reference/woa-openapi.json`. A saved form updates the in-memory graph so the detail screen reflects the result without a separate reload.
+The consultation and collection forms use the REST endpoints defined in `backend-reference/woa-openapi.json`. The anamnesi prossima form and service share the nested `AnamnesiProssima.AnamnesiProssimaRequest` payload type. A saved form updates the in-memory graph so the detail screen reflects the result without a separate reload.
 
 ## Key files
 
@@ -34,4 +34,4 @@ The consultation and collection forms use the REST endpoints defined in `backend
 
 ## Tests
 
-Individual endpoint loading, collection pagination, empty collections and request failures are covered by `tests/Paziente/PazienteAPITests.swift` with a fake network. Run `bash scripts/test.sh` on macOS with Xcode.
+Individual endpoint loading, collection pagination, empty collections, request failures and anamnesi prossima request encoding are covered by `tests/Paziente/PazienteAPITests.swift`. Network tests use a fake network. Run `bash scripts/test.sh` on macOS with Xcode.

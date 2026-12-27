@@ -55,7 +55,7 @@ struct AnamnesiProssimaFormView: View {
     }
 
     private func save() async {
-        let request = AnamnesiProssimaRequest(
+        let request = AnamnesiProssima.AnamnesiProssimaRequest(
             primaVolta: primaVolta.isEmpty ? nil : primaVolta,
             tipologia: tipologia.isEmpty ? nil : tipologia,
             localizzazione: localizzazione.isEmpty ? nil : localizzazione,

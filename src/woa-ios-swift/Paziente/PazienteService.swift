@@ -249,7 +249,7 @@ struct PazienteService {
         )
     }
 
-    func saveAnamnesiProssima(patientId: Int, consultoId: Int, exists: Bool, anamnesi: AnamnesiProssimaRequest) async throws -> AnamnesiProssima {
+    func saveAnamnesiProssima(patientId: Int, consultoId: Int, exists: Bool, anamnesi: AnamnesiProssima.AnamnesiProssimaRequest) async throws -> AnamnesiProssima {
         let token = try await tokenProvider()
         let body = try JSONEncoder().encode(anamnesi)
         return try await client.send(

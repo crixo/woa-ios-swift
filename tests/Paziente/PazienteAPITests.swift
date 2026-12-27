@@ -61,6 +61,29 @@ final class PazienteAPITests: XCTestCase {
         XCTAssertEqual(patient.dataNascita, "1980-02-03")
     }
 
+    func testAnamnesiProssimaRequestEncodesTheOpenAPIFieldNames() throws {
+        let request = AnamnesiProssima.AnamnesiProssimaRequest(
+            primaVolta: "Ieri",
+            tipologia: nil,
+            localizzazione: "Cervicale",
+            irradiazione: nil,
+            periodoInsorgenza: "Mattina",
+            durata: nil,
+            familiarita: nil,
+            altreTerapie: "Terapia",
+            varie: nil
+        )
+
+        let data = try JSONEncoder().encode(request)
+        let fields = try XCTUnwrap(JSONSerialization.jsonObject(with: data) as? [String: String])
+        XCTAssertEqual(fields, [
+            "prima_volta": "Ieri",
+            "localizzazione": "Cervicale",
+            "periodo_insorgenza": "Mattina",
+            "altre_terapie": "Terapia"
+        ])
+    }
+
     @MainActor
     func testPatientDetailsUseIndividualEndpointsAndLoadAllCollectionPages() async throws {
         let session = makeDetailsSession()

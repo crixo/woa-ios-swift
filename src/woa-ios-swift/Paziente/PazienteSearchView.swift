@@ -5,6 +5,10 @@ import os
 struct PazienteSearchView: View {
     @EnvironmentObject private var auth: GoogleAuthService
     @State private var viewModel: PazienteSearchViewModel
+    @State private var showingPatientForm = false
+    @State private var pendingCreatedNotice = false
+    @State private var showingCreatedNotice = false
+    @State private var searchRevision = 0
     private let service: PazienteService
 
     init(service: PazienteService) {
@@ -25,6 +29,15 @@ struct PazienteSearchView: View {
             .padding(.horizontal)
 
             List {
+                if showingCreatedNotice {
+                    HStack {
+                        Text("paziente.form.created")
+                        Spacer()
+                        Button("common.ok") {
+                            showingCreatedNotice = false
+                        }
+                    }
+                }
                 if viewModel.isLoading {
                     ProgressView("paziente.search.loading")
                 } else if viewModel.searchText.isEmpty {
@@ -51,9 +64,26 @@ struct PazienteSearchView: View {
                 }
             }
             ToolbarItem(placement: .topBarTrailing) {
-                NavigationLink(destination: PazienteFormView(service: service)) {
+                Button {
+                    showingCreatedNotice = false
+                    showingPatientForm = true
+                } label: {
                     Label("paziente.search.create", systemImage: "plus")
                 }
+            }
+        }
+        .navigationDestination(isPresented: $showingPatientForm) {
+            PazienteFormView(service: service) { _ in
+                if showingPatientForm {
+                    pendingCreatedNotice = true
+                } else {
+                    completePatientCreation()
+                }
+            }
+        }
+        .onChange(of: showingPatientForm) { _, isPresented in
+            if !isPresented && pendingCreatedNotice {
+                completePatientCreation()
             }
         }
         .alert(
@@ -69,7 +99,7 @@ struct PazienteSearchView: View {
                 Text(errorMessage)
             }
         }
-        .task(id: viewModel.searchText) {
+        .task(id: PatientSearchTaskID(query: viewModel.searchText, revision: searchRevision)) {
             let query = viewModel.searchText
             guard !query.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else {
                 viewModel.clearResults()
@@ -88,6 +118,12 @@ struct PazienteSearchView: View {
         }
     }
 
+    private func completePatientCreation() {
+        pendingCreatedNotice = false
+        showingCreatedNotice = true
+        searchRevision += 1
+    }
+
     private func patientRow(_ patient: Paziente) -> some View {
         VStack(alignment: .leading) {
             Text("\(patient.nome) \(patient.cognome)")
@@ -97,6 +133,11 @@ struct PazienteSearchView: View {
             }
         }
     }
+}
+
+private struct PatientSearchTaskID: Equatable {
+    let query: String
+    let revision: Int
 }
 
 #Preview {

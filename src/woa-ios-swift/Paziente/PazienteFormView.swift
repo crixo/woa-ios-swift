@@ -4,11 +4,11 @@ struct PazienteFormView: View {
     @Environment(\.dismiss) private var dismiss
     @State private var viewModel: PazienteFormViewModel
     private let service: PazienteService
-    private let onUpdate: (Paziente) -> Void
+    private let onSave: (Paziente) -> Void
 
-    init(service: PazienteService, patient: Paziente? = nil, onUpdate: @escaping (Paziente) -> Void = { _ in }) {
+    init(service: PazienteService, patient: Paziente? = nil, onSave: @escaping (Paziente) -> Void = { _ in }) {
         self.service = service
-        self.onUpdate = onUpdate
+        self.onSave = onSave
         _viewModel = State(initialValue: PazienteFormViewModel(service: service, patient: patient))
     }
 
@@ -45,26 +45,14 @@ struct PazienteFormView: View {
             if viewModel.clearsUnsupportedField {
                 Text("paziente.form.cannotClear")
             }
-
-            if let createdPatient = viewModel.createdPatient {
-                Section {
-                    Text("paziente.form.created")
-                    NavigationLink("paziente.form.viewCreatedPatient") {
-                        PazienteDetailView(
-                            service: service,
-                            patientID: createdPatient.id
-                        )
-                    }
-                }
-            }
         }
         .navigationTitle(viewModel.isEditing ? "paziente.form.editTitle" : "paziente.form.title")
         .toolbar {
             ToolbarItem(placement: .topBarTrailing) {
                 Button("common.save") {
                     Task {
-                        if let updated = await viewModel.save(), viewModel.isEditing {
-                            onUpdate(updated)
+                        if let saved = await viewModel.save() {
+                            onSave(saved)
                             dismiss()
                         }
                     }

@@ -3,6 +3,8 @@
 ## What it does
 After signing in, the app searches patients as a free-text criterion is entered. Results show a patient's name and city, link to the full patient record, and provide access to a creation form for all writable patient properties.
 
+After successful creation, the form closes, a confirmation appears, and any active search is refreshed. Failed saves remain on the form with an error.
+
 ## Key files
 | File | Role |
 | --- | --- |

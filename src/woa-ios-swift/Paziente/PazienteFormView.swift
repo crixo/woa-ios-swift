@@ -3,6 +3,8 @@ import SwiftUI
 struct PazienteFormView: View {
     @Environment(\.dismiss) private var dismiss
     @State private var viewModel: PazienteFormViewModel
+    @State private var provinces: [LookupProvince] = []
+    @State private var lookupErrorMessage: String?
     private let service: PazienteService
     private let onSave: (Paziente) -> Void
 
@@ -28,8 +30,13 @@ struct PazienteFormView: View {
                 TextField("paziente.detail.professione", text: $viewModel.professione)
                 TextField("paziente.detail.indirizzo", text: $viewModel.indirizzo)
                 TextField("paziente.detail.citta", text: $viewModel.citta)
-                TextField("paziente.detail.prov", text: $viewModel.prov)
-                    .textInputAutocapitalization(.characters)
+                LookupPicker(
+                    title: "paziente.detail.prov",
+                    selection: $viewModel.prov,
+                    options: provinces,
+                        optionValue: { $0.sigla },
+                        optionLabel: { $0.descrizione }
+                )
                 TextField("paziente.detail.cap", text: $viewModel.cap)
                     .keyboardType(.numberPad)
                 TextField("paziente.detail.telefono", text: $viewModel.telefono)
@@ -63,14 +70,27 @@ struct PazienteFormView: View {
         .alert(
             "common.error",
             isPresented: Binding(
-                get: { viewModel.errorMessage != nil },
-                set: { if !$0 { viewModel.errorMessage = nil } }
+                get: { viewModel.errorMessage != nil || lookupErrorMessage != nil },
+                set: {
+                    if !$0 {
+                        viewModel.errorMessage = nil
+                        lookupErrorMessage = nil
+                    }
+                }
             )
         ) {
             Button("common.ok", role: .cancel) {}
         } message: {
-            if let errorMessage = viewModel.errorMessage {
+            if let errorMessage = viewModel.errorMessage ?? lookupErrorMessage {
                 Text(errorMessage)
+            }
+        }
+        .task {
+            do {
+                provinces = try await service.lookupProvinces()
+            } catch {
+                AppLogger.patients.error("Province lookup loading failed")
+                lookupErrorMessage = String(localized: "paziente.lookup.loadError")
             }
         }
     }

@@ -367,6 +367,47 @@ final class PazienteAPITests: XCTestCase {
                 )
             }
         }
+
+        @MainActor
+        func testLookupModelsDecodeOpenAPIFields() throws {
+            let province = try JSONDecoder().decode(
+                LookupProvince.self,
+                from: Data(#"{"sigla":"RM","descrizione":"Roma"}"#.utf8)
+            )
+            let withId = try JSONDecoder().decode(
+                LookupWithId.self,
+                from: Data(#"{"ID":2,"descrizione":"Anamnesi remota"}"#.utf8)
+            )
+
+            XCTAssertEqual(province.sigla, "RM")
+            XCTAssertEqual(province.descrizione, "Roma")
+            XCTAssertEqual(withId.id, 2)
+            XCTAssertEqual(withId.descrizione, "Anamnesi remota")
+        }
+
+        @MainActor
+        func testLookupEndpointsReturnBackendValues() async throws {
+            let session = makeLookupSession()
+            defer { session.invalidateAndCancel() }
+            let service = PazienteService(
+                client: APIClient(baseURL: "https://lookup.example.test", session: session),
+                tokenProvider: { "test-token" }
+            )
+
+            let provinces = try await service.lookupProvinces()
+            let anamnesi = try await service.lookupAnamnesi()
+            let esami = try await service.lookupEsami()
+
+            XCTAssertEqual(provinces.map(\.sigla), ["RM", "MI"])
+            XCTAssertEqual(anamnesi.map(\.id), [1, 2])
+            XCTAssertEqual(esami.map(\.descrizione), ["Radiografia", "Ecografia"])
+        }
+
+        private func makeLookupSession() -> URLSession {
+            let configuration = URLSessionConfiguration.ephemeral
+            configuration.protocolClasses = [LookupURLProtocol.self]
+            return URLSession(configuration: configuration)
+        }
     }
 
     private func makeDetailsSession() -> URLSession {
@@ -510,6 +551,55 @@ private final class PatientCreationURLProtocol: URLProtocol {
             client?.urlProtocolDidFinishLoading(self)
         } catch {
             XCTFail("Invalid creation fixture request: \(error)")
+            client?.urlProtocol(self, didFailWithError: error)
+        }
+    }
+
+    override func stopLoading() {}
+}
+
+private final class LookupURLProtocol: URLProtocol {
+    override class func canInit(with request: URLRequest) -> Bool { true }
+    override class func canonicalRequest(for request: URLRequest) -> URLRequest { request }
+
+    override func startLoading() {
+        do {
+            let url = try XCTUnwrap(request.url)
+            XCTAssertEqual(request.httpMethod, "GET")
+            XCTAssertEqual(request.value(forHTTPHeaderField: "Authorization"), "Bearer test-token")
+
+            let data: [[String: Any]]
+            switch url.path {
+            case "/lookup/province":
+                data = [
+                    ["sigla": "RM", "descrizione": "Roma"],
+                    ["sigla": "MI", "descrizione": "Milano"]
+                ]
+            case "/lookup/anamnesi":
+                data = [
+                    ["ID": 1, "descrizione": "Anamnesi 1"],
+                    ["ID": 2, "descrizione": "Anamnesi 2"]
+                ]
+            case "/lookup/esami":
+                data = [
+                    ["ID": 1, "descrizione": "Radiografia"],
+                    ["ID": 2, "descrizione": "Ecografia"]
+                ]
+            default:
+                throw URLError(.unsupportedURL)
+            }
+
+            let response = try XCTUnwrap(
+                HTTPURLResponse(url: url, statusCode: 200, httpVersion: nil, headerFields: nil)
+            )
+            client?.urlProtocol(self, didReceive: response, cacheStoragePolicy: .notAllowed)
+            client?.urlProtocol(
+                self,
+                didLoad: try JSONSerialization.data(withJSONObject: ["data": data])
+            )
+            client?.urlProtocolDidFinishLoading(self)
+        } catch {
+            XCTFail("Invalid lookup fixture request: \(error)")
             client?.urlProtocol(self, didFailWithError: error)
         }
     }

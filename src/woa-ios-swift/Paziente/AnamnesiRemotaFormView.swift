@@ -8,6 +8,7 @@ struct AnamnesiRemotaFormView: View {
     @State private var data = Date()
     @State private var tipo = ""
     @State private var descrizione = ""
+    @State private var lookupOptions: [LookupWithId] = []
     @State private var isSaving = false
     @State private var errorMessage: String?
 
@@ -22,8 +23,13 @@ struct AnamnesiRemotaFormView: View {
 
     var body: some View {
         Form {
-            TextField("paziente.anamnesiRemota.tipo", text: $tipo)
-                .keyboardType(.numberPad)
+            LookupPicker(
+                title: "paziente.anamnesiRemota.tipo",
+                selection: $tipo,
+                options: lookupOptions,
+                optionValue: { String($0.id) },
+                optionLabel: { $0.descrizione }
+            )
             TextField("paziente.anamnesiRemota.descrizione", text: $descrizione)
             Toggle("common.date.include", isOn: $includeDate)
             if includeDate {
@@ -41,6 +47,14 @@ struct AnamnesiRemotaFormView: View {
             Button("common.ok", role: .cancel) {}
         } message: {
             if let errorMessage { Text(errorMessage) }
+        }
+        .task {
+            do {
+                lookupOptions = try await service.lookupAnamnesi()
+            } catch {
+                AppLogger.patients.error("Remote anamnesis lookup loading failed")
+                errorMessage = String(localized: "paziente.lookup.loadError")
+            }
         }
     }
 

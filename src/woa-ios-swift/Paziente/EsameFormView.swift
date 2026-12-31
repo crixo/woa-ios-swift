@@ -6,6 +6,7 @@ struct EsameFormView: View {
     @State private var data: String?
     @State private var descrizione: String
     @State private var tipo: String
+    @State private var lookupOptions: [LookupWithId] = []
     @State private var errorMessage: String?
     @Binding private var graph: ConsultoGraph
     private let service: PazienteService
@@ -24,8 +25,13 @@ struct EsameFormView: View {
         Form {
             PatientDateField("consulto.esame.data", value: $data)
             TextField("consulto.esame.descrizione", text: $descrizione)
-            TextField("consulto.esame.tipo", text: $tipo)
-                .keyboardType(.numberPad)
+            LookupPicker(
+                title: "consulto.esame.tipo",
+                selection: $tipo,
+                options: lookupOptions,
+                optionValue: { String($0.id) },
+                optionLabel: { $0.descrizione }
+            )
         }
         .navigationTitle(esame == nil ? "consulto.esame.addTitle" : "consulto.esame.editTitle")
         .toolbar {
@@ -37,6 +43,14 @@ struct EsameFormView: View {
         .alert("common.error", isPresented: Binding(get: { errorMessage != nil }, set: { if !$0 { errorMessage = nil } })) {
             Button("common.ok", role: .cancel) {}
         } message: { if let errorMessage { Text(errorMessage) } }
+        .task {
+            do {
+                lookupOptions = try await service.lookupEsami()
+            } catch {
+                AppLogger.patients.error("Exam lookup loading failed")
+                errorMessage = String(localized: "paziente.lookup.loadError")
+            }
+        }
     }
 
     private func save() async {

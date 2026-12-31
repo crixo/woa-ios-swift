@@ -15,6 +15,36 @@ struct PazienteService {
         self.tokenProvider = tokenProvider
     }
 
+    func lookupProvinces() async throws -> [LookupProvince] {
+        let token = try await tokenProvider()
+        let response = try await client.send(
+            LookupResponse<LookupProvince>.self,
+            path: "lookup/province",
+            token: token
+        )
+        return response.data
+    }
+
+    func lookupAnamnesi() async throws -> [LookupWithId] {
+        let token = try await tokenProvider()
+        let response = try await client.send(
+            LookupResponse<LookupWithId>.self,
+            path: "lookup/anamnesi",
+            token: token
+        )
+        return response.data
+    }
+
+    func lookupEsami() async throws -> [LookupWithId] {
+        let token = try await tokenProvider()
+        let response = try await client.send(
+            LookupResponse<LookupWithId>.self,
+            path: "lookup/esami",
+            token: token
+        )
+        return response.data
+    }
+
     func search(filter: String, page: Int = 1, limit: Int = 25) async throws -> [Paziente] {
         let token = try await tokenProvider()
         let response = try await client.send(
@@ -304,6 +334,10 @@ private struct CollectionResponse<Item: Decodable>: Decodable {
     let data: [Item]
     let page: Int
     let limit: Int
+}
+
+private struct LookupResponse<Item: Decodable>: Decodable {
+    let data: [Item]
 }
 
 private enum PatientDetailsError: LocalizedError {

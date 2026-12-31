@@ -646,6 +646,26 @@
           }
         }
       }
+    },
+    "paziente.lookup.placeholder" : {
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Seleziona..."
+          }
+        }
+      }
+    },
+    "paziente.lookup.loadError" : {
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Impossibile caricare le opzioni. Controlla la connessione e riprova."
+          }
+        }
+      }
     }
   },
   "version" : "1.0"

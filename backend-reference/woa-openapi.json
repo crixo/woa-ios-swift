@@ -6,7 +6,7 @@
   },
   "servers": [
     {
-      "url": "http://localhost:8787",
+      "url": "http://127.0.0.1:8787",
       "description": "Current environment"
     }
   ],
@@ -19,6 +19,47 @@
       }
     },
     "schemas": {
+      "LookupWithId": {
+        "type": "object",
+        "properties": {
+          "ID": {
+            "type": "integer"
+          },
+          "descrizione": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "ID",
+          "descrizione"
+        ]
+      },
+      "Error": {
+        "type": "object",
+        "properties": {
+          "error": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "error"
+        ]
+      },
+      "LookupProvince": {
+        "type": "object",
+        "properties": {
+          "sigla": {
+            "type": "string"
+          },
+          "descrizione": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "sigla",
+          "descrizione"
+        ]
+      },
       "Patient": {
         "type": "object",
         "properties": {
@@ -82,17 +123,6 @@
           "cap",
           "email",
           "data_nascita"
-        ]
-      },
-      "Error": {
-        "type": "object",
-        "properties": {
-          "error": {
-            "type": "string"
-          }
-        },
-        "required": [
-          "error"
         ]
       },
       "PatientGraph": {
@@ -807,6 +837,201 @@
     }
   },
   "paths": {
+    "/lookup/anamnesi": {
+      "get": {
+        "tags": [
+          "Lookups"
+        ],
+        "security": [
+          {
+            "GoogleBearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Complete lookup table",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/LookupWithId"
+                      }
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ]
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Malformed request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Invalid or missing authentication credentials",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Internal server error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/lookup/esami": {
+      "get": {
+        "tags": [
+          "Lookups"
+        ],
+        "security": [
+          {
+            "GoogleBearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Complete lookup table",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/LookupWithId"
+                      }
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ]
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Malformed request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Invalid or missing authentication credentials",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Internal server error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/lookup/province": {
+      "get": {
+        "tags": [
+          "Lookups"
+        ],
+        "security": [
+          {
+            "GoogleBearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Complete lookup table",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/LookupProvince"
+                      }
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ]
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Malformed request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Invalid or missing authentication credentials",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Internal server error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/pazienti": {
       "get": {
         "tags": [

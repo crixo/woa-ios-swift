@@ -1,44 +1,69 @@
 import SwiftUI
-import os
 
 struct ValutazioneFormView: View {
     @Environment(\.dismiss) private var dismiss
-    @State private var strutturale: String
-    @State private var cranioSacrale: String
-    @State private var akOrtodontica: String
-    @State private var errorMessage: String?
-    @State private var requiredFields = RequiredFieldsConfiguration()
-    @Binding private var graph: ConsultoGraph
-    private let service: PazienteService
-    private let valutazione: Valutazione?
+    @State private var viewModel: ValutazioneFormViewModel
+    private let onSave: (Valutazione) -> Void
 
-    init(service: PazienteService, graph: Binding<ConsultoGraph>, valutazione: Valutazione?) {
-        self.service = service
-        _graph = graph
-        self.valutazione = valutazione
-        _strutturale = State(initialValue: valutazione?.strutturale ?? "")
-        _cranioSacrale = State(initialValue: valutazione?.cranioSacrale ?? "")
-        _akOrtodontica = State(initialValue: valutazione?.akOrtodontica ?? "")
+    init(
+        service: PazienteService,
+        graph: ConsultoGraph,
+        valutazione: Valutazione?,
+        onSave: @escaping (Valutazione) -> Void
+    ) {
+        _viewModel = State(
+            initialValue: ValutazioneFormViewModel(
+                service: service,
+                graph: graph,
+                valutazione: valutazione
+            )
+        )
+        self.onSave = onSave
     }
 
     var body: some View {
         Form {
-            requiredTextField("consulto.valutazione.strutturale", field: "strutturale", value: $strutturale)
-            requiredTextField("consulto.valutazione.cranioSacrale", field: "cranio_sacrale", value: $cranioSacrale)
-            requiredTextField("consulto.valutazione.akOrtodontica", field: "ak_ortodontica", value: $akOrtodontica)
+            requiredTextField(
+                "consulto.valutazione.strutturale",
+                field: "strutturale",
+                value: $viewModel.strutturale
+            )
+            requiredTextField(
+                "consulto.valutazione.cranioSacrale",
+                field: "cranio_sacrale",
+                value: $viewModel.cranioSacrale
+            )
+            requiredTextField(
+                "consulto.valutazione.akOrtodontica",
+                field: "ak_ortodontica",
+                value: $viewModel.akOrtodontica
+            )
         }
-        .navigationTitle(valutazione == nil ? "consulto.valutazione.addTitle" : "consulto.valutazione.editTitle")
+        .navigationTitle(
+            viewModel.isEditing
+                ? "consulto.valutazione.editTitle"
+                : "consulto.valutazione.addTitle"
+        )
         .toolbar {
             ToolbarItem(placement: .primaryAction) {
                 Button("common.save") { Task { await save() } }
-                    .disabled(!canSave)
+                    .accessibilityIdentifier("form.save")
+                    .disabled(!viewModel.canSave || viewModel.isSaving)
             }
         }
-        .alert("common.error", isPresented: Binding(get: { errorMessage != nil }, set: { if !$0 { errorMessage = nil } })) {
+        .alert(
+            "common.error",
+            isPresented: Binding(
+                get: { viewModel.errorMessage != nil },
+                set: { if !$0 { viewModel.errorMessage = nil } }
+            )
+        ) {
             Button("common.ok", role: .cancel) {}
-        } message: { if let errorMessage { Text(errorMessage) } }
+        } message: {
+            if let errorMessage = viewModel.errorMessage { Text(errorMessage) }
+        }
         .task {
-            await loadRequiredFields()
+            await viewModel.loadRequiredFields()
         }
     }
 
@@ -50,59 +75,17 @@ struct ValutazioneFormView: View {
     ) -> some View {
         HStack {
             TextField(label, text: value)
-            if requiredFields.isRequired(entity: "valutazione", field: field) {
+                .accessibilityIdentifier("evaluation.form.\(field)")
+            if viewModel.requiredFields.isRequired(entity: "valutazione", field: field) {
                 Text("*")
             }
         }
     }
 
-    private var canSave: Bool {
-        (!requiredFields.isRequired(entity: "valutazione", field: "strutturale")
-            || !strutturale.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
-            && (!requiredFields.isRequired(entity: "valutazione", field: "cranio_sacrale")
-                || !cranioSacrale.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
-            && (!requiredFields.isRequired(entity: "valutazione", field: "ak_ortodontica")
-                || !akOrtodontica.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
-    }
-
-    private func loadRequiredFields() async {
-        do {
-            requiredFields = try await service.requiredFields()
-        } catch {
-            AppLogger.patients.error("Required field configuration loading failed")
-            errorMessage = String(localized: "consulto.form.requiredFieldsLoadError")
-        }
-    }
-
     private func save() async {
-        guard canSave else { return }
-        do {
-            let saved: Valutazione
-            if let valutazione {
-                saved = try await service.updateValutazione(
-                    patientId: graph.consulto.patientId,
-                    consultoId: graph.consulto.id,
-                    valutazioneId: valutazione.id,
-                    strutturale: strutturale.isEmpty ? nil : strutturale,
-                    cranioSacrale: cranioSacrale.isEmpty ? nil : cranioSacrale,
-                    akOrtodontica: akOrtodontica.isEmpty ? nil : akOrtodontica
-                )
-                graph.valutazioni = graph.valutazioni.map { $0.id == saved.id ? saved : $0 }
-            } else {
-                saved = try await service.createValutazione(
-                    patientId: graph.consulto.patientId,
-                    consultoId: graph.consulto.id,
-                    strutturale: strutturale.isEmpty ? nil : strutturale,
-                    cranioSacrale: cranioSacrale.isEmpty ? nil : cranioSacrale,
-                    akOrtodontica: akOrtodontica.isEmpty ? nil : akOrtodontica
-                )
-                graph.valutazioni.append(saved)
-            }
-            AppLogger.patients.info("Evaluation saved")
+        if let saved = await viewModel.save() {
+            onSave(saved)
             dismiss()
-        } catch {
-            AppLogger.patients.error("Evaluation save failed")
-            errorMessage = String(localized: "consulto.form.saveError")
         }
     }
 }

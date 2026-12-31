@@ -20,9 +20,11 @@ final class PazienteFormViewModel {
     var email: String
     var dataNascita: String?
     var requiredFields = RequiredFieldsConfiguration()
+    var provinces: [LookupProvince] = []
     private(set) var isSaving = false
     private(set) var createdPatient: Paziente?
     var errorMessage: String?
+    var lookupErrorMessage: String?
 
     var isEditing: Bool { patient != nil }
 
@@ -83,6 +85,20 @@ final class PazienteFormViewModel {
             AppLogger.patients.error("Required field configuration loading failed")
             errorMessage = String(localized: "paziente.form.requiredFieldsLoadError")
         }
+    }
+
+    func loadProvinces() async {
+        do {
+            provinces = try await service.lookupProvinces()
+        } catch {
+            AppLogger.patients.error("Province lookup loading failed")
+            lookupErrorMessage = String(localized: "paziente.lookup.loadError")
+        }
+    }
+
+    func load() async {
+        await loadRequiredFields()
+        await loadProvinces()
     }
 
     func save() async -> Paziente? {

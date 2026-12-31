@@ -44,6 +44,10 @@ understand → analyze → implement → test → document → update scripts �
 
 Tests and docs are part of the change unless the user excludes them.
 
+When screen behavior or tests change, review `docs/testing.md` and update its
+coverage report if affected. Use the `test-coverage` agent when available, or
+perform the review directly; do not assume the agent runs automatically.
+
 If a requirement is ambiguous, ask one short question before coding.
 
 ## Chat output

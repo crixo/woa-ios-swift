@@ -9,8 +9,13 @@ import SwiftUI
 import os
 
 struct ContentView: View {
-    @EnvironmentObject var auth: GoogleAuthService
+    @EnvironmentObject var auth: AuthenticationSession
     @State private var signInErrorMessage: String?
+    private let injectedService: PazienteService?
+
+    init(service: PazienteService? = nil) {
+        injectedService = service
+    }
 
     var body: some View {
         Group {
@@ -44,7 +49,7 @@ struct ContentView: View {
                 Task {
                     do {
                         try await auth.signIn()
-                    } catch GoogleAuthError.cancelled {
+                    } catch AuthenticationError.cancelled {
                         return
                     } catch {
                         AppLogger.authentication.error("Sign-in failed")
@@ -53,17 +58,25 @@ struct ContentView: View {
                 }
             }
             .buttonStyle(.borderedProminent)
+            .accessibilityIdentifier("auth.signIn")
         }
         .padding()
     }
 
     private var patientService: PazienteService {
+        if let injectedService {
+            return injectedService
+        }
         let baseURL = Bundle.main.object(forInfoDictionaryKey: "WOAAPIBaseURL") as? String ?? ""
-        return PazienteService(client: APIClient(baseURL: baseURL), auth: auth)
+        return PazienteService(
+            client: APIClient(baseURL: baseURL),
+            tokenProvider: { try await auth.getIDToken() }
+        )
     }
 }
 
 #Preview {
+    let auth = AuthenticationSession(provider: GoogleAuthService())
     ContentView()
-        .environmentObject(GoogleAuthService())
+        .environmentObject(auth)
 }

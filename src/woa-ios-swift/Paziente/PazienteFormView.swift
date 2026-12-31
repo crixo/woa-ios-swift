@@ -3,13 +3,9 @@ import SwiftUI
 struct PazienteFormView: View {
     @Environment(\.dismiss) private var dismiss
     @State private var viewModel: PazienteFormViewModel
-    @State private var provinces: [LookupProvince] = []
-    @State private var lookupErrorMessage: String?
-    private let service: PazienteService
     private let onSave: (Paziente) -> Void
 
     init(service: PazienteService, patient: Paziente? = nil, onSave: @escaping (Paziente) -> Void = { _ in }) {
-        self.service = service
         self.onSave = onSave
         _viewModel = State(initialValue: PazienteFormViewModel(service: service, patient: patient))
     }
@@ -21,6 +17,7 @@ struct PazienteFormView: View {
                     TextField("paziente.form.nome", text: $viewModel.nome)
                         .textContentType(.givenName)
                         .textInputAutocapitalization(.words)
+                        .accessibilityIdentifier("patient.form.name")
                     if viewModel.requiredFields.isRequired(entity: "paziente", field: "nome", apiRequired: true) {
                         Text("*")
                     }
@@ -61,7 +58,7 @@ struct PazienteFormView: View {
                 LookupPicker(
                     title: "paziente.detail.prov",
                     selection: $viewModel.prov,
-                    options: provinces,
+                    options: viewModel.provinces,
                         optionValue: { $0.sigla },
                         optionLabel: { $0.descrizione },
                         required: viewModel.requiredFields.isRequired(entity: "paziente", field: "prov")
@@ -105,35 +102,30 @@ struct PazienteFormView: View {
                         }
                     }
                 }
+                .accessibilityIdentifier("form.save")
                 .disabled(!viewModel.canSave || viewModel.isSaving || viewModel.createdPatient != nil)
             }
         }
         .alert(
             "common.error",
             isPresented: Binding(
-                get: { viewModel.errorMessage != nil || lookupErrorMessage != nil },
+                get: { viewModel.errorMessage != nil || viewModel.lookupErrorMessage != nil },
                 set: {
                     if !$0 {
                         viewModel.errorMessage = nil
-                        lookupErrorMessage = nil
+                        viewModel.lookupErrorMessage = nil
                     }
                 }
             )
         ) {
             Button("common.ok", role: .cancel) {}
         } message: {
-            if let errorMessage = viewModel.errorMessage ?? lookupErrorMessage {
+            if let errorMessage = viewModel.errorMessage ?? viewModel.lookupErrorMessage {
                 Text(errorMessage)
             }
         }
         .task {
-            await viewModel.loadRequiredFields()
-            do {
-                provinces = try await service.lookupProvinces()
-            } catch {
-                AppLogger.patients.error("Province lookup loading failed")
-                lookupErrorMessage = String(localized: "paziente.lookup.loadError")
-            }
+            await viewModel.load()
         }
     }
 }

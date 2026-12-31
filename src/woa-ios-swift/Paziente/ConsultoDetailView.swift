@@ -1,21 +1,26 @@
 import SwiftUI
-import os
 
 struct ConsultoDetailView: View {
-    @State private var graph: ConsultoGraph
+    @State private var viewModel: ConsultoDetailViewModel
     private let service: PazienteService
 
     init(service: PazienteService, graph: ConsultoGraph) {
         self.service = service
-        _graph = State(initialValue: graph)
+        _viewModel = State(initialValue: ConsultoDetailViewModel(graph: graph))
     }
+
+    private var graph: ConsultoGraph { viewModel.graph }
 
     var body: some View {
         List {
             Section("consulto.detail.header") {
                 detailRow("consulto.detail.id", value: String(graph.consulto.id))
                 detailRow("consulto.detail.data", value: PatientDate.display(graph.consulto.data))
-                detailRow("consulto.detail.problemaIniziale", value: graph.consulto.problemaIniziale)
+                detailRow(
+                    "consulto.detail.problemaIniziale",
+                    value: graph.consulto.problemaIniziale,
+                    accessibilityIdentifier: "consultation.detail.problem"
+                )
             }
 
             DisclosureGroup {
@@ -39,9 +44,11 @@ struct ConsultoDetailView: View {
                     NavigationLink {
                         AnamnesiProssimaFormView(
                             service: service,
-                            graph: $graph,
+                            graph: graph,
                             anamnesi: graph.anamnesiProssima
-                        )
+                        ) {
+                            viewModel.saveAnamnesiProssima($0)
+                        }
                     } label: {
                         Label(
                             graph.anamnesiProssima == nil
@@ -59,7 +66,9 @@ struct ConsultoDetailView: View {
                 } else {
                     ForEach(graph.esami) { esame in
                         NavigationLink {
-                            EsameFormView(service: service, graph: $graph, esame: esame)
+                            EsameFormView(service: service, graph: graph, esame: esame) {
+                                viewModel.saveEsame($0)
+                            }
                         } label: {
                             VStack(alignment: .leading) {
                                 Text("consulto.detail.esame.entry \(esame.id)")
@@ -71,7 +80,9 @@ struct ConsultoDetailView: View {
                     }
                 }
                 NavigationLink {
-                    EsameFormView(service: service, graph: $graph, esame: nil)
+                    EsameFormView(service: service, graph: graph, esame: nil) {
+                        viewModel.saveEsame($0)
+                    }
                 } label: {
                     Label("consulto.detail.add", systemImage: "plus")
                 }
@@ -83,7 +94,13 @@ struct ConsultoDetailView: View {
                 } else {
                     ForEach(graph.trattamenti) { trattamento in
                         NavigationLink {
-                            TrattamentoFormView(service: service, graph: $graph, trattamento: trattamento)
+                            TrattamentoFormView(
+                                service: service,
+                                graph: graph,
+                                trattamento: trattamento
+                            ) {
+                                viewModel.saveTrattamento($0)
+                            }
                         } label: {
                             VStack(alignment: .leading) {
                                 Text("consulto.detail.trattamento.entry \(trattamento.id)")
@@ -95,7 +112,13 @@ struct ConsultoDetailView: View {
                     }
                 }
                 NavigationLink {
-                    TrattamentoFormView(service: service, graph: $graph, trattamento: nil)
+                    TrattamentoFormView(
+                        service: service,
+                        graph: graph,
+                        trattamento: nil
+                    ) {
+                        viewModel.saveTrattamento($0)
+                    }
                 } label: {
                     Label("consulto.detail.add", systemImage: "plus")
                 }
@@ -107,18 +130,35 @@ struct ConsultoDetailView: View {
                 } else {
                     ForEach(graph.valutazioni) { valutazione in
                         NavigationLink {
-                            ValutazioneFormView(service: service, graph: $graph, valutazione: valutazione)
+                            ValutazioneFormView(
+                                service: service,
+                                graph: graph,
+                                valutazione: valutazione
+                            ) {
+                                viewModel.saveValutazione($0)
+                            }
                         } label: {
                             Text("consulto.detail.valutazione.entry \(valutazione.id)")
                         }
+                        .accessibilityIdentifier(
+                            "consultation.detail.evaluation.\(valutazione.id)"
+                        )
                     }
                 }
                 NavigationLink {
-                    ValutazioneFormView(service: service, graph: $graph, valutazione: nil)
+                    ValutazioneFormView(
+                        service: service,
+                        graph: graph,
+                        valutazione: nil
+                    ) {
+                        viewModel.saveValutazione($0)
+                    }
                 } label: {
                     Label("consulto.detail.add", systemImage: "plus")
                 }
+                .accessibilityIdentifier("consultation.detail.addEvaluation")
             }
+            .accessibilityIdentifier("consultation.detail.evaluations")
         }
         .navigationTitle("consulto.detail.title")
         .toolbar {
@@ -126,20 +166,33 @@ struct ConsultoDetailView: View {
                 NavigationLink {
                     ConsultoFormView(
                         service: service,
-                        graph: $graph,
                         consulto: graph.consulto
-                    )
+                    ) {
+                        viewModel.updateConsulto($0)
+                    }
                 } label: {
                     Label("consulto.detail.edit", systemImage: "pencil")
                 }
+                .accessibilityIdentifier("consultation.detail.edit")
             }
         }
     }
 
     @ViewBuilder
-    private func detailRow(_ label: LocalizedStringKey, value: String?) -> some View {
+    private func detailRow(
+        _ label: LocalizedStringKey,
+        value: String?,
+        accessibilityIdentifier: String? = nil
+    ) -> some View {
         if let value, !value.isEmpty {
-            LabeledContent(label, value: value)
+            LabeledContent(label) {
+                if let accessibilityIdentifier {
+                    Text(value)
+                        .accessibilityIdentifier(accessibilityIdentifier)
+                } else {
+                    Text(value)
+                }
+            }
         }
     }
 }

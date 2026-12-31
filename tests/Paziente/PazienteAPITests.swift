@@ -112,6 +112,38 @@ final class PazienteAPITests: XCTestCase {
     }
 
     @MainActor
+    func testRequiredFieldsEndpointReturnsBackendConfiguration() async throws {
+        let session = makeHappyPathSession()
+        defer { session.invalidateAndCancel() }
+        let service = PazienteService(
+            client: APIClient(baseURL: "https://happy.example.test", session: session),
+            tokenProvider: { "test-token" }
+        )
+
+        let configuration = try await service.requiredFields()
+
+        XCTAssertTrue(configuration.isRequired(entity: "consulto", field: "problema_iniziale"))
+        XCTAssertTrue(configuration.isRequired(entity: "esame", field: "tipo"))
+    }
+
+    @MainActor
+    func testSearchReturnsDecodedPatients() async throws {
+        let session = makeHappyPathSession()
+        defer { session.invalidateAndCancel() }
+        let service = PazienteService(
+            client: APIClient(baseURL: "https://happy.example.test", session: session),
+            tokenProvider: { "test-token" }
+        )
+
+        let patients = try await service.search(filter: "Ada")
+
+        XCTAssertEqual(patients.count, 1)
+        XCTAssertEqual(patients.first?.id, 17)
+        XCTAssertEqual(patients.first?.nome, "Ada")
+        XCTAssertEqual(patients.first?.cognome, "Bianchi")
+    }
+
+    @MainActor
     func testPatientFormCreatesAllFieldsAndUsesDateOnlyBirthDate() async throws {
         let session = makePatientFormSession()
         defer { session.invalidateAndCancel() }
@@ -166,14 +198,23 @@ final class PazienteAPITests: XCTestCase {
             client: APIClient(baseURL: "https://update.example.test", session: session),
             tokenProvider: { "test-token" }
         )
-        let form = PazienteFormViewModel(service: service, patient: try patientFormFixture())
+        let patient = try patientFormFixture()
+        let detail = PazienteDetailViewModel(
+            service: service,
+            patientID: patient.id,
+            graph: PazienteGraph(paziente: patient, anamnesiRemote: [], consulti: [])
+        )
+        let form = PazienteFormViewModel(service: service, patient: patient)
         form.nome = "Luisa"
         form.citta = ""
         let result = await form.save()
         let saved = try XCTUnwrap(result)
+        detail.updatePaziente(saved)
         XCTAssertEqual(saved.nome, "Luisa")
         XCTAssertEqual(saved.citta, "")
         XCTAssertEqual(saved.email, "ada@example.test")
+        XCTAssertEqual(detail.graph?.paziente.nome, "Luisa")
+        XCTAssertEqual(detail.graph?.paziente.citta, "")
     }
 
     @MainActor
@@ -193,6 +234,43 @@ final class PazienteAPITests: XCTestCase {
         XCTAssertEqual(saved.prov, "MI")
         XCTAssertEqual(saved.email, "luisa@example.test")
         XCTAssertEqual(saved.dataNascita, "1990-04-05")
+    }
+
+    @MainActor
+    func testPatientFormCreateAndEditUpdatesPatientDetails() async throws {
+        let session = makeHappyPathSession()
+        defer { session.invalidateAndCancel() }
+        let service = PazienteService(
+            client: APIClient(baseURL: "https://happy.example.test", session: session),
+            tokenProvider: { "test-token" }
+        )
+        let detail = PazienteDetailViewModel(
+            service: service,
+            patientID: 17,
+            graph: try patientGraphFixture()
+        )
+
+        let createForm = PazienteFormViewModel(service: service, patient: nil)
+        await createForm.load()
+        XCTAssertEqual(createForm.provinces.map(\.sigla), ["RM", "MI"])
+        XCTAssertFalse(createForm.canSave)
+        createForm.nome = "Ada"
+        createForm.cognome = "Bianchi"
+        createForm.dataNascita = "1980-02-03"
+        XCTAssertTrue(createForm.canSave)
+        let createResult = await createForm.save()
+        let created = try XCTUnwrap(createResult)
+        detail.updatePaziente(created)
+        XCTAssertEqual(detail.graph?.paziente.nome, "Ada")
+
+        let editForm = PazienteFormViewModel(service: service, patient: created)
+        await editForm.load()
+        editForm.nome = "Luisa"
+        let updateResult = await editForm.save()
+        let updated = try XCTUnwrap(updateResult)
+        detail.updatePaziente(updated)
+        XCTAssertEqual(updated.cognome, "Bianchi")
+        XCTAssertEqual(detail.graph?.paziente.nome, "Luisa")
     }
 
     @MainActor
@@ -257,6 +335,245 @@ final class PazienteAPITests: XCTestCase {
     }
 
     @MainActor
+    func testConsultoCreateAndUpdateReturnSavedConsultation() async throws {
+        let session = makeHappyPathSession()
+        defer { session.invalidateAndCancel() }
+        let service = PazienteService(
+            client: APIClient(baseURL: "https://happy.example.test", session: session),
+            tokenProvider: { "test-token" }
+        )
+
+        let createForm = ConsultoCreateViewModel(
+            service: service,
+            patientID: 17,
+            data: try XCTUnwrap(
+                ISO8601DateFormatter().date(from: "2026-01-11T09:00:00Z")
+            )
+        )
+        await createForm.loadRequiredFields()
+        XCTAssertFalse(createForm.canSave)
+        createForm.problemaIniziale = "Problema iniziale"
+        XCTAssertTrue(createForm.canSave)
+        let createResult = await createForm.save()
+        let created = try XCTUnwrap(createResult)
+        XCTAssertEqual(created.id, 23)
+        XCTAssertEqual(created.patientId, 17)
+        XCTAssertEqual(created.problemaIniziale, "Problema iniziale")
+
+        let patientDetail = PazienteDetailViewModel(
+            service: service,
+            patientID: 17,
+            graph: try patientGraphFixture()
+        )
+        patientDetail.addConsulto(created)
+        XCTAssertEqual(patientDetail.graph?.consulti.last?.consulto, created)
+
+        let editForm = ConsultoFormViewModel(service: service, consulto: created)
+        await editForm.loadRequiredFields()
+        editForm.data = "2026-02-11T09:00:00Z"
+        editForm.problemaIniziale = "Problema aggiornato"
+        let updateResult = await editForm.save()
+        let updated = try XCTUnwrap(updateResult)
+        XCTAssertEqual(updated.id, 23)
+        XCTAssertEqual(updated.data, "2026-02-11T09:00:00Z")
+        XCTAssertEqual(updated.problemaIniziale, "Problema aggiornato")
+
+        let consultationDetail = ConsultoDetailViewModel(graph: makeConsultoGraph(created))
+        consultationDetail.updateConsulto(updated)
+        XCTAssertEqual(consultationDetail.graph.consulto.problemaIniziale, "Problema aggiornato")
+    }
+
+    @MainActor
+    func testEsameCreateAndUpdateReturnSavedExam() async throws {
+        let session = makeHappyPathSession()
+        defer { session.invalidateAndCancel() }
+        let service = PazienteService(
+            client: APIClient(baseURL: "https://happy.example.test", session: session),
+            tokenProvider: { "test-token" }
+        )
+
+        let graph = makeConsultoGraph()
+        let createForm = EsameFormViewModel(service: service, graph: graph, esame: nil)
+        await createForm.load()
+        XCTAssertEqual(createForm.lookupOptions.map(\.id), [2, 3])
+        createForm.data = "2026-01-11"
+        createForm.descrizione = "Radiografia"
+        createForm.tipo = "2"
+        XCTAssertTrue(createForm.canSave)
+        let createResult = await createForm.save()
+        let created = try XCTUnwrap(createResult)
+        XCTAssertEqual(created.id, 31)
+        XCTAssertEqual(created.patientId, 17)
+        XCTAssertEqual(created.consultoId, 23)
+        XCTAssertEqual(created.tipo, 2)
+        XCTAssertEqual(created.descrizione, "Radiografia")
+
+        let detail = ConsultoDetailViewModel(graph: graph)
+        detail.saveEsame(created)
+        let editForm = EsameFormViewModel(service: service, graph: graph, esame: created)
+        await editForm.load()
+        editForm.data = "2026-02-11"
+        editForm.descrizione = "Ecografia"
+        editForm.tipo = "3"
+        let updateResult = await editForm.save()
+        let updated = try XCTUnwrap(updateResult)
+        detail.saveEsame(updated)
+        XCTAssertEqual(updated.id, 31)
+        XCTAssertEqual(updated.data, "2026-02-11")
+        XCTAssertEqual(updated.descrizione, "Ecografia")
+        XCTAssertEqual(updated.tipo, 3)
+        XCTAssertEqual(detail.graph.esami.count, 1)
+        XCTAssertEqual(detail.graph.esami.first?.descrizione, "Ecografia")
+    }
+
+    @MainActor
+    func testTrattamentoCreateAndUpdateReturnSavedTreatment() async throws {
+        let session = makeHappyPathSession()
+        defer { session.invalidateAndCancel() }
+        let service = PazienteService(
+            client: APIClient(baseURL: "https://happy.example.test", session: session),
+            tokenProvider: { "test-token" }
+        )
+
+        let graph = makeConsultoGraph()
+        let createForm = TrattamentoFormViewModel(
+            service: service,
+            graph: graph,
+            trattamento: nil
+        )
+        await createForm.loadRequiredFields()
+        createForm.data = "2026-01-11"
+        createForm.descrizione = "Trattamento"
+        XCTAssertTrue(createForm.canSave)
+        let createResult = await createForm.save()
+        let created = try XCTUnwrap(createResult)
+        XCTAssertEqual(created.id, 32)
+        XCTAssertEqual(created.patientId, 17)
+        XCTAssertEqual(created.consultoId, 23)
+        XCTAssertEqual(created.descrizione, "Trattamento")
+
+        let detail = ConsultoDetailViewModel(graph: graph)
+        detail.saveTrattamento(created)
+        let editForm = TrattamentoFormViewModel(
+            service: service,
+            graph: graph,
+            trattamento: created
+        )
+        await editForm.loadRequiredFields()
+        editForm.data = "2026-02-11"
+        editForm.descrizione = "Trattamento aggiornato"
+        let updateResult = await editForm.save()
+        let updated = try XCTUnwrap(updateResult)
+        detail.saveTrattamento(updated)
+        XCTAssertEqual(updated.id, 32)
+        XCTAssertEqual(updated.data, "2026-02-11")
+        XCTAssertEqual(updated.descrizione, "Trattamento aggiornato")
+        XCTAssertEqual(detail.graph.trattamenti.count, 1)
+        XCTAssertEqual(detail.graph.trattamenti.first?.descrizione, "Trattamento aggiornato")
+    }
+
+    @MainActor
+    func testValutazioneCreateAndUpdateReturnSavedEvaluation() async throws {
+        let session = makeHappyPathSession()
+        defer { session.invalidateAndCancel() }
+        let service = PazienteService(
+            client: APIClient(baseURL: "https://happy.example.test", session: session),
+            tokenProvider: { "test-token" }
+        )
+
+        let graph = makeConsultoGraph()
+        let createForm = ValutazioneFormViewModel(
+            service: service,
+            graph: graph,
+            valutazione: nil
+        )
+        await createForm.loadRequiredFields()
+        XCTAssertFalse(createForm.canSave)
+        createForm.strutturale = "Strutturale"
+        createForm.cranioSacrale = "Cranio sacrale"
+        createForm.akOrtodontica = "Ortodontica"
+        XCTAssertTrue(createForm.canSave)
+        let createResult = await createForm.save()
+        let created = try XCTUnwrap(createResult)
+        XCTAssertEqual(created.id, 33)
+        XCTAssertEqual(created.patientId, 17)
+        XCTAssertEqual(created.consultoId, 23)
+        XCTAssertEqual(created.cranioSacrale, "Cranio sacrale")
+
+        let detail = ConsultoDetailViewModel(graph: graph)
+        detail.saveValutazione(created)
+        let editForm = ValutazioneFormViewModel(
+            service: service,
+            graph: graph,
+            valutazione: created
+        )
+        await editForm.loadRequiredFields()
+        editForm.strutturale = "Nuova strutturale"
+        editForm.cranioSacrale = "Nuova cranio sacrale"
+        editForm.akOrtodontica = "Nuova ortodontica"
+        let updateResult = await editForm.save()
+        let updated = try XCTUnwrap(updateResult)
+        detail.saveValutazione(updated)
+        XCTAssertEqual(updated.id, 33)
+        XCTAssertEqual(updated.strutturale, "Nuova strutturale")
+        XCTAssertEqual(updated.cranioSacrale, "Nuova cranio sacrale")
+        XCTAssertEqual(updated.akOrtodontica, "Nuova ortodontica")
+        XCTAssertEqual(detail.graph.valutazioni.count, 1)
+        XCTAssertEqual(detail.graph.valutazioni.first?.akOrtodontica, "Nuova ortodontica")
+    }
+
+    @MainActor
+    func testAnamnesiProssimaCreateAndUpdateReturnSavedValues() async throws {
+        let session = makeHappyPathSession()
+        defer { session.invalidateAndCancel() }
+        let service = PazienteService(
+            client: APIClient(baseURL: "https://happy.example.test", session: session),
+            tokenProvider: { "test-token" }
+        )
+        let graph = makeConsultoGraph()
+        let createForm = AnamnesiProssimaFormViewModel(
+            service: service,
+            graph: graph,
+            anamnesi: nil
+        )
+        await createForm.loadRequiredFields()
+        XCTAssertFalse(createForm.canSave)
+        createForm.primaVolta = "Ieri"
+        createForm.tipologia = "Dolore"
+        createForm.localizzazione = "Cervicale"
+        createForm.irradiazione = "Spalla"
+        createForm.periodoInsorgenza = "Mattina"
+        createForm.durata = "Un'ora"
+        createForm.familiarita = "No"
+        createForm.altreTerapie = "Nessuna"
+        createForm.varie = "Note"
+        XCTAssertTrue(createForm.canSave)
+        let createResult = await createForm.save()
+        let created = try XCTUnwrap(createResult)
+        XCTAssertEqual(created.patientId, 17)
+        XCTAssertEqual(created.consultoId, 23)
+        XCTAssertEqual(created.localizzazione, "Cervicale")
+
+        let detail = ConsultoDetailViewModel(graph: graph)
+        detail.saveAnamnesiProssima(created)
+        let editForm = AnamnesiProssimaFormViewModel(
+            service: service,
+            graph: graph,
+            anamnesi: created
+        )
+        await editForm.loadRequiredFields()
+        editForm.varie = "Note aggiornate"
+        let updateResult = await editForm.save()
+        let updated = try XCTUnwrap(updateResult)
+        detail.saveAnamnesiProssima(updated)
+        XCTAssertEqual(updated.patientId, 17)
+        XCTAssertEqual(updated.consultoId, 23)
+        XCTAssertEqual(updated.localizzazione, "Cervicale")
+        XCTAssertEqual(updated.varie, "Note aggiornate")
+        XCTAssertEqual(detail.graph.anamnesiProssima?.varie, "Note aggiornate")
+    }
+
+    @MainActor
     func testPatientDetailsUseIndividualEndpointsAndLoadAllCollectionPages() async throws {
         let session = makeDetailsSession()
         defer { session.invalidateAndCancel() }
@@ -318,6 +635,54 @@ final class PazienteAPITests: XCTestCase {
         )
         XCTAssertEqual(consulto.id, 13)
         XCTAssertEqual(consulto.problemaIniziale, "Problema")
+    }
+
+    @MainActor
+    func testRemoteAnamnesisFormCreateAndEditUpdatesPatientDetails() async throws {
+        let session = makeHappyPathSession()
+        defer { session.invalidateAndCancel() }
+        let service = PazienteService(
+            client: APIClient(baseURL: "https://happy.example.test", session: session),
+            tokenProvider: { "test-token" }
+        )
+        let detail = PazienteDetailViewModel(
+            service: service,
+            patientID: 17,
+            graph: try patientGraphFixture()
+        )
+
+        let createForm = AnamnesiRemotaFormViewModel(service: service, patientID: 17)
+        await createForm.load()
+        XCTAssertEqual(createForm.lookupOptions.map(\.id), [2, 3])
+        createForm.tipo = "2"
+        createForm.data = "2026-01-11"
+        createForm.descrizione = "Descrizione"
+        XCTAssertTrue(createForm.canSave)
+        let createResult = await createForm.save()
+        let created = try XCTUnwrap(createResult)
+        detail.addAnamnesiRemota(created)
+        XCTAssertEqual(detail.graph?.anamnesiRemote.count, 1)
+        XCTAssertEqual(detail.graph?.anamnesiRemote.first?.descrizione, "Descrizione")
+
+        let editForm = AnamnesiRemotaFormViewModel(
+            service: service,
+            patientID: 17,
+            anamnesi: created
+        )
+        await editForm.load()
+        editForm.tipo = "3"
+        editForm.data = "2026-02-11"
+        editForm.descrizione = "Descrizione aggiornata"
+        let updateResult = await editForm.save()
+        let updated = try XCTUnwrap(updateResult)
+        detail.updateAnamnesiRemota(updated)
+        XCTAssertEqual(detail.graph?.anamnesiRemote.count, 1)
+        XCTAssertEqual(detail.graph?.anamnesiRemote.first?.tipo, 3)
+        XCTAssertEqual(detail.graph?.anamnesiRemote.first?.data, "2026-02-11")
+        XCTAssertEqual(
+            detail.graph?.anamnesiRemote.first?.descrizione,
+            "Descrizione aggiornata"
+        )
     }
 
     @MainActor
@@ -433,47 +798,53 @@ final class PazienteAPITests: XCTestCase {
                 )
             }
         }
+    }
 
-        @MainActor
-        func testLookupModelsDecodeOpenAPIFields() throws {
-            let province = try JSONDecoder().decode(
-                LookupProvince.self,
-                from: Data(#"{"sigla":"RM","descrizione":"Roma"}"#.utf8)
-            )
-            let withId = try JSONDecoder().decode(
-                LookupWithId.self,
-                from: Data(#"{"ID":2,"descrizione":"Anamnesi remota"}"#.utf8)
-            )
+    @MainActor
+    func testLookupModelsDecodeOpenAPIFields() throws {
+        let province = try JSONDecoder().decode(
+            LookupProvince.self,
+            from: Data(#"{"sigla":"RM","descrizione":"Roma"}"#.utf8)
+        )
+        let withId = try JSONDecoder().decode(
+            LookupWithId.self,
+            from: Data(#"{"ID":2,"descrizione":"Anamnesi remota"}"#.utf8)
+        )
 
-            XCTAssertEqual(province.sigla, "RM")
-            XCTAssertEqual(province.descrizione, "Roma")
-            XCTAssertEqual(withId.id, 2)
-            XCTAssertEqual(withId.descrizione, "Anamnesi remota")
-        }
+        XCTAssertEqual(province.sigla, "RM")
+        XCTAssertEqual(province.descrizione, "Roma")
+        XCTAssertEqual(withId.id, 2)
+        XCTAssertEqual(withId.descrizione, "Anamnesi remota")
+    }
 
-        @MainActor
-        func testLookupEndpointsReturnBackendValues() async throws {
-            let session = makeLookupSession()
-            defer { session.invalidateAndCancel() }
-            let service = PazienteService(
-                client: APIClient(baseURL: "https://lookup.example.test", session: session),
-                tokenProvider: { "test-token" }
-            )
+    @MainActor
+    func testLookupEndpointsReturnBackendValues() async throws {
+        let session = makeLookupSession()
+        defer { session.invalidateAndCancel() }
+        let service = PazienteService(
+            client: APIClient(baseURL: "https://lookup.example.test", session: session),
+            tokenProvider: { "test-token" }
+        )
 
-            let provinces = try await service.lookupProvinces()
-            let anamnesi = try await service.lookupAnamnesi()
-            let esami = try await service.lookupEsami()
+        let provinces = try await service.lookupProvinces()
+        let anamnesi = try await service.lookupAnamnesi()
+        let esami = try await service.lookupEsami()
 
-            XCTAssertEqual(provinces.map(\.sigla), ["RM", "MI"])
-            XCTAssertEqual(anamnesi.map(\.id), [1, 2])
-            XCTAssertEqual(esami.map(\.descrizione), ["Radiografia", "Ecografia"])
-        }
+        XCTAssertEqual(provinces.map(\.sigla), ["RM", "MI"])
+        XCTAssertEqual(anamnesi.map(\.id), [1, 2])
+        XCTAssertEqual(esami.map(\.descrizione), ["Radiografia", "Ecografia"])
+    }
 
-        private func makeLookupSession() -> URLSession {
-            let configuration = URLSessionConfiguration.ephemeral
-            configuration.protocolClasses = [LookupURLProtocol.self]
-            return URLSession(configuration: configuration)
-        }
+    private func makeHappyPathSession() -> URLSession {
+        let configuration = URLSessionConfiguration.ephemeral
+        configuration.protocolClasses = [HappyPathURLProtocol.self]
+        return URLSession(configuration: configuration)
+    }
+
+    private func makeLookupSession() -> URLSession {
+        let configuration = URLSessionConfiguration.ephemeral
+        configuration.protocolClasses = [LookupURLProtocol.self]
+        return URLSession(configuration: configuration)
     }
 
     private func makeDetailsSession() -> URLSession {
@@ -501,6 +872,29 @@ final class PazienteAPITests: XCTestCase {
          "prov":"RM","cap":"00100","email":"ada@example.test","data_nascita":"1980-02-03"}
         """
         return try JSONDecoder().decode(Paziente.self, from: Data(json.utf8))
+    }
+
+    private func patientGraphFixture() throws -> PazienteGraph {
+        PazienteGraph(
+            paziente: try patientFormFixture(),
+            anamnesiRemote: [],
+            consulti: []
+        )
+    }
+
+    private func makeConsultoGraph(_ consulto: Consulto? = nil) -> ConsultoGraph {
+        ConsultoGraph(
+            consulto: consulto ?? Consulto(
+                id: 23,
+                patientId: 17,
+                data: "2026-01-11T09:00:00Z",
+                problemaIniziale: "Problema iniziale"
+            ),
+            esami: [],
+            trattamenti: [],
+            valutazioni: [],
+            anamnesiProssima: nil
+        )
     }
 }
 
@@ -681,6 +1075,269 @@ private final class LookupURLProtocol: URLProtocol {
             client?.urlProtocolDidFinishLoading(self)
         } catch {
             XCTFail("Invalid lookup fixture request: \(error)")
+            client?.urlProtocol(self, didFailWithError: error)
+        }
+    }
+
+    override func stopLoading() {}
+}
+
+private final class HappyPathURLProtocol: URLProtocol {
+    override class func canInit(with request: URLRequest) -> Bool { true }
+    override class func canonicalRequest(for request: URLRequest) -> URLRequest { request }
+
+    override func startLoading() {
+        do {
+            let url = try XCTUnwrap(request.url)
+            XCTAssertEqual(request.value(forHTTPHeaderField: "Authorization"), "Bearer test-token")
+            let payload: [String: Any]?
+            if let body = request.httpBody {
+                payload = try XCTUnwrap(JSONSerialization.jsonObject(with: body) as? [String: Any])
+                XCTAssertEqual(request.value(forHTTPHeaderField: "Content-Type"), "application/json")
+            } else {
+                payload = nil
+            }
+
+            let responseBody: [String: Any]
+            switch url.path {
+            case "/required-fields":
+                XCTAssertEqual(request.httpMethod, "GET")
+                responseBody = [
+                    "data": [
+                        ["entity": "paziente", "field": "nome"],
+                        ["entity": "paziente", "field": "cognome"],
+                        ["entity": "paziente", "field": "data_nascita"],
+                        ["entity": "consulto", "field": "problema_iniziale"],
+                        ["entity": "esame", "field": "tipo"],
+                        ["entity": "trattamento", "field": "descrizione"],
+                        ["entity": "valutazione", "field": "strutturale"],
+                        ["entity": "valutazione", "field": "cranio_sacrale"],
+                        ["entity": "valutazione", "field": "ak_ortodontica"],
+                        ["entity": "anamnesi_prossima", "field": "prima_volta"],
+                        ["entity": "anamnesi_prossima", "field": "localizzazione"],
+                        ["entity": "anamnesi_remota", "field": "descrizione"]
+                    ]
+                ]
+            case "/lookup/province":
+                XCTAssertEqual(request.httpMethod, "GET")
+                responseBody = [
+                    "data": [
+                        ["sigla": "RM", "descrizione": "Roma"],
+                        ["sigla": "MI", "descrizione": "Milano"]
+                    ]
+                ]
+            case "/lookup/anamnesi":
+                XCTAssertEqual(request.httpMethod, "GET")
+                responseBody = [
+                    "data": [
+                        ["ID": 2, "descrizione": "Anamnesi remota"],
+                        ["ID": 3, "descrizione": "Anamnesi aggiuntiva"]
+                    ]
+                ]
+            case "/lookup/esami":
+                XCTAssertEqual(request.httpMethod, "GET")
+                responseBody = [
+                    "data": [
+                        ["ID": 2, "descrizione": "Radiografia"],
+                        ["ID": 3, "descrizione": "Ecografia"]
+                    ]
+                ]
+            case "/pazienti":
+                if request.httpMethod == "GET" {
+                    let components = try XCTUnwrap(
+                        URLComponents(url: url, resolvingAgainstBaseURL: false)
+                    )
+                    XCTAssertEqual(components.queryItems?.first(where: { $0.name == "filter" })?.value, "Ada")
+                    XCTAssertEqual(components.queryItems?.first(where: { $0.name == "page" })?.value, "1")
+                    XCTAssertEqual(components.queryItems?.first(where: { $0.name == "limit" })?.value, "25")
+                    responseBody = [
+                        "data": [[
+                            "ID": 17, "nome": "Ada", "cognome": "Bianchi",
+                            "professione": NSNull(), "indirizzo": NSNull(), "citta": "Roma",
+                            "telefono": NSNull(), "cellulare": NSNull(), "prov": NSNull(),
+                            "cap": NSNull(), "email": NSNull(), "data_nascita": NSNull()
+                        ]],
+                        "page": 1,
+                        "limit": 25
+                    ]
+                } else {
+                    XCTAssertEqual(request.httpMethod, "POST")
+                    XCTAssertEqual(
+                        Set(try XCTUnwrap(payload).keys),
+                        ["cognome", "nome", "data_nascita"]
+                    )
+                    XCTAssertEqual(payload?["nome"] as? String, "Ada")
+                    XCTAssertEqual(payload?["cognome"] as? String, "Bianchi")
+                    XCTAssertEqual(payload?["data_nascita"] as? String, "1980-02-03")
+                    responseBody = [
+                        "ID": 17,
+                        "nome": payload?["nome"] ?? "",
+                        "cognome": payload?["cognome"] ?? "",
+                        "data_nascita": payload?["data_nascita"] ?? ""
+                    ]
+                }
+            case "/pazienti/17":
+                XCTAssertEqual(request.httpMethod, "PUT")
+                XCTAssertEqual(Set(try XCTUnwrap(payload).keys), ["nome"])
+                XCTAssertEqual(payload?["nome"] as? String, "Luisa")
+                responseBody = [
+                    "ID": 17,
+                    "nome": payload?["nome"] ?? "",
+                    "cognome": "Bianchi",
+                    "data_nascita": "1980-02-03"
+                ]
+            case "/pazienti/17/consulti":
+                XCTAssertEqual(request.httpMethod, "POST")
+                XCTAssertEqual(Set(try XCTUnwrap(payload).keys), ["data", "problema_iniziale"])
+                XCTAssertEqual(payload?["data"] as? String, "2026-01-11T09:00:00Z")
+                XCTAssertEqual(payload?["problema_iniziale"] as? String, "Problema iniziale")
+                responseBody = [
+                    "ID": 23, "ID_paziente": 17,
+                    "data": payload?["data"] ?? "",
+                    "problema_iniziale": payload?["problema_iniziale"] ?? NSNull()
+                ]
+            case "/pazienti/17/consulti/23":
+                XCTAssertEqual(request.httpMethod, "PUT")
+                XCTAssertEqual(Set(try XCTUnwrap(payload).keys), ["data", "problema_iniziale"])
+                XCTAssertEqual(payload?["data"] as? String, "2026-02-11T09:00:00Z")
+                XCTAssertEqual(payload?["problema_iniziale"] as? String, "Problema aggiornato")
+                responseBody = [
+                    "ID": 23, "ID_paziente": 17,
+                    "data": payload?["data"] ?? "",
+                    "problema_iniziale": payload?["problema_iniziale"] ?? NSNull()
+                ]
+            case "/pazienti/17/anamnesi-remote",
+                 "/pazienti/17/anamnesi-remote/12":
+                let updating = url.path.hasSuffix("/12")
+                XCTAssertEqual(request.httpMethod, updating ? "PUT" : "POST")
+                XCTAssertEqual(
+                    Set(try XCTUnwrap(payload).keys),
+                    ["data", "tipo", "descrizione"]
+                )
+                XCTAssertEqual(payload?["tipo"] as? Int, updating ? 3 : 2)
+                XCTAssertEqual(
+                    payload?["data"] as? String,
+                    updating ? "2026-02-11" : "2026-01-11"
+                )
+                XCTAssertEqual(
+                    payload?["descrizione"] as? String,
+                    updating ? "Descrizione aggiornata" : "Descrizione"
+                )
+                responseBody = [
+                    "ID": 12,
+                    "ID_paziente": 17,
+                    "tipo": payload?["tipo"] ?? 0,
+                    "data": payload?["data"] ?? NSNull(),
+                    "descrizione": payload?["descrizione"] ?? NSNull()
+                ]
+            case "/pazienti/17/consulti/23/esami",
+                 "/pazienti/17/consulti/23/esami/31":
+                let updating = url.path.hasSuffix("/31")
+                XCTAssertEqual(request.httpMethod, updating ? "PUT" : "POST")
+                XCTAssertEqual(
+                    Set(try XCTUnwrap(payload).keys),
+                    ["data", "descrizione", "tipo"]
+                )
+                XCTAssertEqual(payload?["tipo"] as? Int, updating ? 3 : 2)
+                XCTAssertEqual(payload?["descrizione"] as? String, updating ? "Ecografia" : "Radiografia")
+                XCTAssertEqual(payload?["data"] as? String, updating ? "2026-02-11" : "2026-01-11")
+                responseBody = [
+                    "ID": 31, "ID_consulto": 23, "ID_paziente": 17,
+                    "data": payload?["data"] ?? NSNull(),
+                    "descrizione": payload?["descrizione"] ?? NSNull(),
+                    "tipo": payload?["tipo"] ?? 0
+                ]
+            case "/pazienti/17/consulti/23/trattamenti",
+                 "/pazienti/17/consulti/23/trattamenti/32":
+                let updating = url.path.hasSuffix("/32")
+                XCTAssertEqual(request.httpMethod, updating ? "PUT" : "POST")
+                XCTAssertEqual(Set(try XCTUnwrap(payload).keys), ["data", "descrizione"])
+                XCTAssertEqual(payload?["data"] as? String, updating ? "2026-02-11" : "2026-01-11")
+                XCTAssertEqual(
+                    payload?["descrizione"] as? String,
+                    updating ? "Trattamento aggiornato" : "Trattamento"
+                )
+                responseBody = [
+                    "ID": 32, "ID_consulto": 23, "ID_paziente": 17,
+                    "data": payload?["data"] ?? NSNull(),
+                    "descrizione": payload?["descrizione"] ?? NSNull()
+                ]
+            case "/pazienti/17/consulti/23/valutazioni",
+                 "/pazienti/17/consulti/23/valutazioni/33":
+                let updating = url.path.hasSuffix("/33")
+                XCTAssertEqual(request.httpMethod, updating ? "PUT" : "POST")
+                XCTAssertEqual(
+                    Set(try XCTUnwrap(payload).keys),
+                    ["strutturale", "cranio_sacrale", "ak_ortodontica"]
+                )
+                XCTAssertEqual(
+                    payload?["strutturale"] as? String,
+                    updating ? "Nuova strutturale" : "Strutturale"
+                )
+                XCTAssertEqual(
+                    payload?["cranio_sacrale"] as? String,
+                    updating ? "Nuova cranio sacrale" : "Cranio sacrale"
+                )
+                XCTAssertEqual(
+                    payload?["ak_ortodontica"] as? String,
+                    updating ? "Nuova ortodontica" : "Ortodontica"
+                )
+                responseBody = [
+                    "ID": 33, "ID_consulto": 23, "ID_paziente": 17,
+                    "strutturale": payload?["strutturale"] ?? NSNull(),
+                    "cranio_sacrale": payload?["cranio_sacrale"] ?? NSNull(),
+                    "ak_ortodontica": payload?["ak_ortodontica"] ?? NSNull()
+                ]
+            case "/pazienti/17/consulti/23/anamnesi-prossime":
+                let updating = request.httpMethod == "PUT"
+                XCTAssertEqual(request.httpMethod, updating ? "PUT" : "POST")
+                XCTAssertEqual(
+                    Set(try XCTUnwrap(payload).keys),
+                    [
+                        "prima_volta", "tipologia", "localizzazione", "irradiazione",
+                        "periodo_insorgenza", "durata", "familiarita", "altre_terapie", "varie"
+                    ]
+                )
+                XCTAssertEqual(payload?["prima_volta"] as? String, "Ieri")
+                XCTAssertEqual(payload?["tipologia"] as? String, "Dolore")
+                XCTAssertEqual(payload?["localizzazione"] as? String, "Cervicale")
+                XCTAssertEqual(payload?["irradiazione"] as? String, "Spalla")
+                XCTAssertEqual(payload?["periodo_insorgenza"] as? String, "Mattina")
+                XCTAssertEqual(payload?["durata"] as? String, "Un'ora")
+                XCTAssertEqual(payload?["familiarita"] as? String, "No")
+                XCTAssertEqual(payload?["altre_terapie"] as? String, "Nessuna")
+                XCTAssertEqual(
+                    payload?["varie"] as? String,
+                    updating ? "Note aggiornate" : "Note"
+                )
+                responseBody = [
+                    "ID_paziente": 17, "ID_consulto": 23,
+                    "prima_volta": payload?["prima_volta"] ?? NSNull(),
+                    "tipologia": payload?["tipologia"] ?? NSNull(),
+                    "localizzazione": payload?["localizzazione"] ?? NSNull(),
+                    "irradiazione": payload?["irradiazione"] ?? NSNull(),
+                    "periodo_insorgenza": payload?["periodo_insorgenza"] ?? NSNull(),
+                    "durata": payload?["durata"] ?? NSNull(),
+                    "familiarita": payload?["familiarita"] ?? NSNull(),
+                    "altre_terapie": payload?["altre_terapie"] ?? NSNull(),
+                    "varie": payload?["varie"] ?? NSNull()
+                ]
+            default:
+                throw URLError(.unsupportedURL)
+            }
+
+            let status = request.httpMethod == "POST" ? 201 : 200
+            let response = try XCTUnwrap(
+                HTTPURLResponse(url: url, statusCode: status, httpVersion: nil, headerFields: nil)
+            )
+            client?.urlProtocol(self, didReceive: response, cacheStoragePolicy: .notAllowed)
+            client?.urlProtocol(
+                self,
+                didLoad: try JSONSerialization.data(withJSONObject: responseBody)
+            )
+            client?.urlProtocolDidFinishLoading(self)
+        } catch {
+            XCTFail("Invalid happy-path fixture request: \(error)")
             client?.urlProtocol(self, didFailWithError: error)
         }
     }

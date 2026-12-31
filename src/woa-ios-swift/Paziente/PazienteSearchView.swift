@@ -4,7 +4,7 @@ import SwiftUI
 import os
 
 struct PazienteSearchView: View {
-    @EnvironmentObject private var auth: GoogleAuthService
+    @EnvironmentObject private var auth: AuthenticationSession
     @State private var viewModel: PazienteSearchViewModel
     @State private var showingPatientForm = false
     @State private var pendingCreatedNotice = false
@@ -27,6 +27,8 @@ struct PazienteSearchView: View {
                 )
             )
             .textFieldStyle(.roundedBorder)
+            .accessibilityIdentifier("patient.search.query")
+            .submitLabel(.search)
             .padding(.horizontal)
 
             List {
@@ -52,6 +54,7 @@ struct PazienteSearchView: View {
                         } label: {
                             patientRow(patient)
                         }
+                        .accessibilityIdentifier("patient.search.result.\(patient.id)")
                     }
                 }
             }
@@ -157,12 +160,12 @@ private struct PatientSearchTaskID: Equatable {
 }
 
 #Preview {
-    let auth = GoogleAuthService()
+    let auth = AuthenticationSession(provider: GoogleAuthService())
     NavigationStack {
         PazienteSearchView(
             service: PazienteService(
                 client: APIClient(baseURL: "http://localhost:8787"),
-                auth: auth
+                tokenProvider: { try await auth.getIDToken() }
             )
         )
     }

@@ -4,11 +4,10 @@ import AppAuth
 import UIKit
 
 enum GoogleAuthError: LocalizedError {
-    case cancelled, notSignedIn, noPresenter
+    case notSignedIn, noPresenter
 
     var errorDescription: String? {
         switch self {
-        case .cancelled: return "Sign-in cancelled."
         case .notSignedIn: return "Not signed in."
         case .noPresenter: return "No view controller available to present sign-in."
         }
@@ -16,7 +15,7 @@ enum GoogleAuthError: LocalizedError {
 }
 
 @MainActor
-final class GoogleAuthService: NSObject, ObservableObject {
+final class GoogleAuthService: NSObject, AuthenticationProviding {
     @Published private(set) var isSignedIn = false
 
     private var authState: OIDAuthState?
@@ -57,7 +56,7 @@ final class GoogleAuthService: NSObject, ObservableObject {
                 } else if let ns = error as NSError?,
                           ns.domain == OIDGeneralErrorDomain,
                           ns.code == OIDErrorCode.userCanceledAuthorizationFlow.rawValue {
-                    cont.resume(throwing: GoogleAuthError.cancelled)
+                    cont.resume(throwing: AuthenticationError.cancelled)
                 } else {
                     cont.resume(throwing: error ?? GoogleAuthError.notSignedIn)
                 }

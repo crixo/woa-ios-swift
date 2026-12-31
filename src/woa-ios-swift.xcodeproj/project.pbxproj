@@ -9,10 +9,18 @@
 /* Begin PBXBuildFile section */
 		6B3A93D530CCB586003FBAAA /* AppAuth in Frameworks */ = {isa = PBXBuildFile; productRef = 6B3A93D430CCB586003FBAAA /* AppAuth */; };
 		7A4D8C1E2F3B4A5D6E7F80A2 /* XCTest.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 7A4D8C1E2F3B4A5D6E7F80A1 /* XCTest.framework */; };
+		D78A0E34A6124F4C8AB1A101 /* XCTest.framework in UI test Frameworks */ = {isa = PBXBuildFile; fileRef = 7A4D8C1E2F3B4A5D6E7F80A1 /* XCTest.framework */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
 		7A4D8C1E2F3B4A5D6E7F8098 /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = 6B3A93B130CCB1FA003FBAAA /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = 6B3A93B830CCB1FA003FBAAA;
+			remoteInfo = "woa-ios-swift";
+		};
+		D78A0E34A6124F4C8AB1A102 /* PBXContainerItemProxy */ = {
 			isa = PBXContainerItemProxy;
 			containerPortal = 6B3A93B130CCB1FA003FBAAA /* Project object */;
 			proxyType = 1;
@@ -25,6 +33,7 @@
 		6B3A93B930CCB1FA003FBAAA /* woa-ios-swift.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = "woa-ios-swift.app"; sourceTree = BUILT_PRODUCTS_DIR; };
 		7A4D8C1E2F3B4A5D6E7F8092 /* woa-ios-swiftTests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = "woa-ios-swiftTests.xctest"; sourceTree = BUILT_PRODUCTS_DIR; };
 		7A4D8C1E2F3B4A5D6E7F80A1 /* XCTest.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = XCTest.framework; path = Developer/Library/Frameworks/XCTest.framework; sourceTree = DEVELOPER_DIR; };
+		D78A0E34A6124F4C8AB1A103 /* woa-ios-swiftUITests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = "woa-ios-swiftUITests.xctest"; sourceTree = BUILT_PRODUCTS_DIR; };
 /* End PBXFileReference section */
 
 /* Begin PBXFileSystemSynchronizedBuildFileExceptionSet section */
@@ -34,6 +43,13 @@
 				Resources/Info.plist,
 			);
 			target = 6B3A93B830CCB1FA003FBAAA /* woa-ios-swift */;
+		};
+		D78A0E34A6124F4C8AB1A10E /* Exceptions for "../tests" in "woa-ios-swiftTests" target */ = {
+			isa = PBXFileSystemSynchronizedBuildFileExceptionSet;
+			membershipExceptions = (
+				PazienteUITests,
+			);
+			target = 7A4D8C1E2F3B4A5D6E7F8091 /* woa-ios-swiftTests */;
 		};
 /* End PBXFileSystemSynchronizedBuildFileExceptionSet section */
 
@@ -48,7 +64,15 @@
 		};
 		7A4D8C1E2F3B4A5D6E7F8099 /* ../tests */ = {
 			isa = PBXFileSystemSynchronizedRootGroup;
+			exceptions = (
+				D78A0E34A6124F4C8AB1A10E /* Exceptions for "../tests" in "woa-ios-swiftTests" target */,
+			);
 			path = ../tests;
+			sourceTree = "<group>";
+		};
+		D78A0E34A6124F4C8AB1A104 /* ../tests/PazienteUITests */ = {
+			isa = PBXFileSystemSynchronizedRootGroup;
+			path = ../tests/PazienteUITests;
 			sourceTree = "<group>";
 		};
 /* End PBXFileSystemSynchronizedRootGroup section */
@@ -70,6 +94,14 @@
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
+		D78A0E34A6124F4C8AB1A105 /* UI test Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				D78A0E34A6124F4C8AB1A101 /* XCTest.framework in UI test Frameworks */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 /* End PBXFrameworksBuildPhase section */
 
 /* Begin PBXGroup section */
@@ -78,6 +110,7 @@
 			children = (
 				6B3A93BB30CCB1FA003FBAAA /* woa-ios-swift */,
 				7A4D8C1E2F3B4A5D6E7F8099 /* ../tests */,
+				D78A0E34A6124F4C8AB1A104 /* ../tests/PazienteUITests */,
 				6B3A93BA30CCB1FA003FBAAA /* Products */,
 				6BBA42EA30E133630001CF76 /* Recovered References */,
 			);
@@ -88,6 +121,7 @@
 			children = (
 				6B3A93B930CCB1FA003FBAAA /* woa-ios-swift.app */,
 				7A4D8C1E2F3B4A5D6E7F8092 /* woa-ios-swiftTests.xctest */,
+				D78A0E34A6124F4C8AB1A103 /* woa-ios-swiftUITests.xctest */,
 			);
 			name = Products;
 			sourceTree = "<group>";
@@ -147,6 +181,27 @@
 			productReference = 7A4D8C1E2F3B4A5D6E7F8092 /* woa-ios-swiftTests.xctest */;
 			productType = "com.apple.product-type.bundle.unit-test";
 		};
+		D78A0E34A6124F4C8AB1A106 /* woa-ios-swiftUITests */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = D78A0E34A6124F4C8AB1A10A /* Build configuration list for PBXNativeTarget "woa-ios-swiftUITests" */;
+			buildPhases = (
+				D78A0E34A6124F4C8AB1A107 /* Sources */,
+				D78A0E34A6124F4C8AB1A105 /* UI test Frameworks */,
+				D78A0E34A6124F4C8AB1A108 /* Resources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+				D78A0E34A6124F4C8AB1A109 /* PBXTargetDependency */,
+			);
+			fileSystemSynchronizedGroups = (
+				D78A0E34A6124F4C8AB1A104 /* ../tests/PazienteUITests */,
+			);
+			name = "woa-ios-swiftUITests";
+			productName = "woa-ios-swiftUITests";
+			productReference = D78A0E34A6124F4C8AB1A103 /* woa-ios-swiftUITests.xctest */;
+			productType = "com.apple.product-type.bundle.ui-testing";
+		};
 /* End PBXNativeTarget section */
 
 /* Begin PBXProject section */
@@ -161,6 +216,10 @@
 						CreatedOnToolsVersion = 26.6;
 					};
 					7A4D8C1E2F3B4A5D6E7F8091 = {
+						CreatedOnToolsVersion = 26.6;
+						TestTargetID = 6B3A93B830CCB1FA003FBAAA;
+					};
+					D78A0E34A6124F4C8AB1A106 = {
 						CreatedOnToolsVersion = 26.6;
 						TestTargetID = 6B3A93B830CCB1FA003FBAAA;
 					};
@@ -185,6 +244,7 @@
 			targets = (
 				6B3A93B830CCB1FA003FBAAA /* woa-ios-swift */,
 				7A4D8C1E2F3B4A5D6E7F8091 /* woa-ios-swiftTests */,
+				D78A0E34A6124F4C8AB1A106 /* woa-ios-swiftUITests */,
 			);
 		};
 /* End PBXProject section */
@@ -198,6 +258,13 @@
 			runOnlyForDeploymentPostprocessing = 0;
 		};
 		7A4D8C1E2F3B4A5D6E7F8096 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		D78A0E34A6124F4C8AB1A108 /* UI test Resources */ = {
 			isa = PBXResourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
@@ -221,6 +288,13 @@
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
+		D78A0E34A6124F4C8AB1A107 /* UI test Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 /* End PBXSourcesBuildPhase section */
 
 /* Begin PBXTargetDependency section */
@@ -228,6 +302,11 @@
 			isa = PBXTargetDependency;
 			target = 6B3A93B830CCB1FA003FBAAA /* woa-ios-swift */;
 			targetProxy = 7A4D8C1E2F3B4A5D6E7F8098 /* PBXContainerItemProxy */;
+		};
+		D78A0E34A6124F4C8AB1A109 /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = 6B3A93B830CCB1FA003FBAAA /* woa-ios-swift */;
+			targetProxy = D78A0E34A6124F4C8AB1A102 /* PBXContainerItemProxy */;
 		};
 /* End PBXTargetDependency section */
 
@@ -576,6 +655,60 @@
 			};
 			name = Release;
 		};
+		D78A0E34A6124F4C8AB1A10B /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CODE_SIGN_STYLE = Automatic;
+				DEVELOPMENT_TEAM = 46YW755342;
+				GENERATE_INFOPLIST_FILE = YES;
+				IPHONEOS_DEPLOYMENT_TARGET = 26.5;
+				PRODUCT_BUNDLE_IDENTIFIER = com.crixo.woa-ios-swiftUITests;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = iphoneos;
+				SWIFT_DEFAULT_ACTOR_ISOLATION = MainActor;
+				SWIFT_EMIT_LOC_STRINGS = YES;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+				TEST_TARGET_NAME = "woa-ios-swift";
+			};
+			name = Debug;
+		};
+		D78A0E34A6124F4C8AB1A10C /* Debug-Test */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CODE_SIGN_STYLE = Automatic;
+				DEVELOPMENT_TEAM = 46YW755342;
+				GENERATE_INFOPLIST_FILE = YES;
+				IPHONEOS_DEPLOYMENT_TARGET = 26.5;
+				PRODUCT_BUNDLE_IDENTIFIER = com.crixo.woa-ios-swiftUITests;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = iphoneos;
+				SWIFT_DEFAULT_ACTOR_ISOLATION = MainActor;
+				SWIFT_EMIT_LOC_STRINGS = YES;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+				TEST_TARGET_NAME = "woa-ios-swift";
+			};
+			name = "Debug-Test";
+		};
+		D78A0E34A6124F4C8AB1A10D /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CODE_SIGN_STYLE = Automatic;
+				DEVELOPMENT_TEAM = 46YW755342;
+				GENERATE_INFOPLIST_FILE = YES;
+				IPHONEOS_DEPLOYMENT_TARGET = 26.5;
+				PRODUCT_BUNDLE_IDENTIFIER = com.crixo.woa-ios-swiftUITests;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = iphoneos;
+				SWIFT_DEFAULT_ACTOR_ISOLATION = MainActor;
+				SWIFT_EMIT_LOC_STRINGS = YES;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+				TEST_TARGET_NAME = "woa-ios-swift";
+			};
+			name = Release;
+		};
 /* End XCBuildConfiguration section */
 
 /* Begin XCConfigurationList section */
@@ -605,6 +738,16 @@
 				7A4D8C1E2F3B4A5D6E7F809A /* Debug */,
 				6BBA431A30E163140001CF76 /* Debug-Test */,
 				7A4D8C1E2F3B4A5D6E7F809B /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		D78A0E34A6124F4C8AB1A10A /* Build configuration list for PBXNativeTarget "woa-ios-swiftUITests" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				D78A0E34A6124F4C8AB1A10B /* Debug */,
+				D78A0E34A6124F4C8AB1A10C /* Debug-Test */,
+				D78A0E34A6124F4C8AB1A10D /* Release */,
 			);
 			defaultConfigurationIsVisible = 0;
 			defaultConfigurationName = Release;

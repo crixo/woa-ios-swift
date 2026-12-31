@@ -7,6 +7,7 @@ struct ValutazioneFormView: View {
     @State private var cranioSacrale: String
     @State private var akOrtodontica: String
     @State private var errorMessage: String?
+    @State private var requiredFields = RequiredFieldsConfiguration()
     @Binding private var graph: ConsultoGraph
     private let service: PazienteService
     private let valutazione: Valutazione?
@@ -22,20 +23,59 @@ struct ValutazioneFormView: View {
 
     var body: some View {
         Form {
-            TextField("consulto.valutazione.strutturale", text: $strutturale)
-            TextField("consulto.valutazione.cranioSacrale", text: $cranioSacrale)
-            TextField("consulto.valutazione.akOrtodontica", text: $akOrtodontica)
+            requiredTextField("consulto.valutazione.strutturale", field: "strutturale", value: $strutturale)
+            requiredTextField("consulto.valutazione.cranioSacrale", field: "cranio_sacrale", value: $cranioSacrale)
+            requiredTextField("consulto.valutazione.akOrtodontica", field: "ak_ortodontica", value: $akOrtodontica)
         }
         .navigationTitle(valutazione == nil ? "consulto.valutazione.addTitle" : "consulto.valutazione.editTitle")
         .toolbar {
-            ToolbarItem(placement: .primaryAction) { Button("common.save") { Task { await save() } } }
+            ToolbarItem(placement: .primaryAction) {
+                Button("common.save") { Task { await save() } }
+                    .disabled(!canSave)
+            }
         }
         .alert("common.error", isPresented: Binding(get: { errorMessage != nil }, set: { if !$0 { errorMessage = nil } })) {
             Button("common.ok", role: .cancel) {}
         } message: { if let errorMessage { Text(errorMessage) } }
+        .task {
+            await loadRequiredFields()
+        }
+    }
+
+    @ViewBuilder
+    private func requiredTextField(
+        _ label: LocalizedStringKey,
+        field: String,
+        value: Binding<String>
+    ) -> some View {
+        HStack {
+            TextField(label, text: value)
+            if requiredFields.isRequired(entity: "valutazione", field: field) {
+                Text("*")
+            }
+        }
+    }
+
+    private var canSave: Bool {
+        (!requiredFields.isRequired(entity: "valutazione", field: "strutturale")
+            || !strutturale.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
+            && (!requiredFields.isRequired(entity: "valutazione", field: "cranio_sacrale")
+                || !cranioSacrale.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
+            && (!requiredFields.isRequired(entity: "valutazione", field: "ak_ortodontica")
+                || !akOrtodontica.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
+    }
+
+    private func loadRequiredFields() async {
+        do {
+            requiredFields = try await service.requiredFields()
+        } catch {
+            AppLogger.patients.error("Required field configuration loading failed")
+            errorMessage = String(localized: "consulto.form.requiredFieldsLoadError")
+        }
     }
 
     private func save() async {
+        guard canSave else { return }
         do {
             let saved: Valutazione
             if let valutazione {

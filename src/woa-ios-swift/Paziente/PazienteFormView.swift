@@ -17,36 +17,77 @@ struct PazienteFormView: View {
     var body: some View {
         Form {
             Section("paziente.form.requiredFields") {
-                TextField("paziente.form.nome", text: $viewModel.nome)
-                    .textContentType(.givenName)
-                    .textInputAutocapitalization(.words)
-                TextField("paziente.form.cognome", text: $viewModel.cognome)
-                    .textContentType(.familyName)
-                    .textInputAutocapitalization(.words)
+                HStack {
+                    TextField("paziente.form.nome", text: $viewModel.nome)
+                        .textContentType(.givenName)
+                        .textInputAutocapitalization(.words)
+                    if viewModel.requiredFields.isRequired(entity: "paziente", field: "nome", apiRequired: true) {
+                        Text("*")
+                    }
+                }
+                HStack {
+                    TextField("paziente.form.cognome", text: $viewModel.cognome)
+                        .textContentType(.familyName)
+                        .textInputAutocapitalization(.words)
+                    if viewModel.requiredFields.isRequired(entity: "paziente", field: "cognome", apiRequired: true) {
+                        Text("*")
+                    }
+                }
             }
 
             Section("paziente.detail.properties") {
-                PatientDateField("paziente.detail.dataNascita", value: $viewModel.dataNascita, dateOnly: true)
-                TextField("paziente.detail.professione", text: $viewModel.professione)
-                TextField("paziente.detail.indirizzo", text: $viewModel.indirizzo)
-                TextField("paziente.detail.citta", text: $viewModel.citta)
+                PatientDateField(
+                    "paziente.detail.dataNascita",
+                    value: $viewModel.dataNascita,
+                    required: viewModel.requiredFields.isRequired(
+                        entity: "paziente",
+                        field: "data_nascita",
+                        dateField: true
+                    ),
+                    dateOnly: true
+                )
+                HStack {
+                        TextField("paziente.detail.professione", text: $viewModel.professione)
+                        if viewModel.requiredFields.isRequired(entity: "paziente", field: "professione") { Text("*") }
+                }
+                HStack {
+                        TextField("paziente.detail.indirizzo", text: $viewModel.indirizzo)
+                        if viewModel.requiredFields.isRequired(entity: "paziente", field: "indirizzo") { Text("*") }
+                }
+                HStack {
+                        TextField("paziente.detail.citta", text: $viewModel.citta)
+                        if viewModel.requiredFields.isRequired(entity: "paziente", field: "citta") { Text("*") }
+                }
                 LookupPicker(
                     title: "paziente.detail.prov",
                     selection: $viewModel.prov,
                     options: provinces,
                         optionValue: { $0.sigla },
-                        optionLabel: { $0.descrizione }
+                        optionLabel: { $0.descrizione },
+                        required: viewModel.requiredFields.isRequired(entity: "paziente", field: "prov")
                 )
-                TextField("paziente.detail.cap", text: $viewModel.cap)
-                    .keyboardType(.numberPad)
-                TextField("paziente.detail.telefono", text: $viewModel.telefono)
-                    .keyboardType(.phonePad)
-                TextField("paziente.detail.cellulare", text: $viewModel.cellulare)
-                    .keyboardType(.phonePad)
-                TextField("paziente.detail.email", text: $viewModel.email)
-                    .keyboardType(.emailAddress)
-                    .textInputAutocapitalization(.never)
-                    .autocorrectionDisabled()
+                HStack {
+                        TextField("paziente.detail.cap", text: $viewModel.cap)
+                            .keyboardType(.numberPad)
+                        if viewModel.requiredFields.isRequired(entity: "paziente", field: "cap") { Text("*") }
+                }
+                HStack {
+                        TextField("paziente.detail.telefono", text: $viewModel.telefono)
+                            .keyboardType(.phonePad)
+                        if viewModel.requiredFields.isRequired(entity: "paziente", field: "telefono") { Text("*") }
+                }
+                HStack {
+                        TextField("paziente.detail.cellulare", text: $viewModel.cellulare)
+                            .keyboardType(.phonePad)
+                        if viewModel.requiredFields.isRequired(entity: "paziente", field: "cellulare") { Text("*") }
+                }
+                HStack {
+                        TextField("paziente.detail.email", text: $viewModel.email)
+                            .keyboardType(.emailAddress)
+                            .textInputAutocapitalization(.never)
+                            .autocorrectionDisabled()
+                        if viewModel.requiredFields.isRequired(entity: "paziente", field: "email") { Text("*") }
+                }
             }
 
             if viewModel.clearsUnsupportedField {
@@ -86,6 +127,7 @@ struct PazienteFormView: View {
             }
         }
         .task {
+            await viewModel.loadRequiredFields()
             do {
                 provinces = try await service.lookupProvinces()
             } catch {

@@ -203,6 +203,7 @@
     "consulto.form.addTitle" : { "localizations" : { "it" : { "stringUnit" : { "state" : "translated", "value" : "Nuovo consulto" } } } },
     "consulto.form.editTitle" : { "localizations" : { "it" : { "stringUnit" : { "state" : "translated", "value" : "Modifica consulto" } } } },
     "consulto.form.saveError" : { "localizations" : { "it" : { "stringUnit" : { "state" : "translated", "value" : "Impossibile salvare. Controlla i dati e riprova." } } } },
+    "consulto.form.requiredFieldsLoadError" : { "localizations" : { "it" : { "stringUnit" : { "state" : "translated", "value" : "Impossibile caricare i campi obbligatori. Controlla i dati e riprova." } } } },
     "consulto.esame.data" : { "localizations" : { "it" : { "stringUnit" : { "state" : "translated", "value" : "Data" } } } },
     "consulto.esame.descrizione" : { "localizations" : { "it" : { "stringUnit" : { "state" : "translated", "value" : "Descrizione" } } } },
     "consulto.esame.tipo" : { "localizations" : { "it" : { "stringUnit" : { "state" : "translated", "value" : "Tipo" } } } },
@@ -545,6 +546,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Dati obbligatori"
+          }
+        }
+      }
+    },
+    "paziente.form.requiredFieldsLoadError" : {
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Impossibile caricare i campi obbligatori."
           }
         }
       }

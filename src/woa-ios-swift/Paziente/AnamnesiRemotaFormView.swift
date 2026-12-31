@@ -10,6 +10,7 @@ struct AnamnesiRemotaFormView: View {
     @State private var lookupOptions: [LookupWithId] = []
     @State private var isSaving = false
     @State private var errorMessage: String?
+    @State private var requiredFields = RequiredFieldsConfiguration()
 
     private let service: PazienteService
     private let patientID: Int
@@ -37,7 +38,13 @@ struct AnamnesiRemotaFormView: View {
 
     private var canSave: Bool {
         guard let value = Int(tipo) else { return false }
-        return value > 0 && !clearsSavedDate
+        return (!requiredFields.isRequired(entity: "anamnesi_remota", field: "tipo", apiRequired: true)
+            || value > 0)
+            && (!requiredFields.isRequired(entity: "anamnesi_remota", field: "descrizione")
+                || !descrizione.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
+            && (!requiredFields.isRequired(entity: "anamnesi_remota", field: "data", dateField: true)
+                || data.flatMap { PatientDate.parse($0) } != nil)
+            && !clearsSavedDate
             && (data == nil || data.flatMap { PatientDate.parse($0) } != nil)
     }
 
@@ -48,10 +55,20 @@ struct AnamnesiRemotaFormView: View {
                 selection: $tipo,
                 options: lookupOptions,
                 optionValue: { String($0.id) },
-                optionLabel: { $0.descrizione }
+                optionLabel: { $0.descrizione },
+                required: requiredFields.isRequired(entity: "anamnesi_remota", field: "tipo", apiRequired: true)
             )
-            TextField("paziente.anamnesiRemota.descrizione", text: $descrizione)
-            PatientDateField("paziente.anamnesiRemota.data", value: $data)
+            HStack {
+                TextField("paziente.anamnesiRemota.descrizione", text: $descrizione)
+                if requiredFields.isRequired(entity: "anamnesi_remota", field: "descrizione") {
+                    Text("*")
+                }
+            }
+            PatientDateField(
+                "paziente.anamnesiRemota.data",
+                value: $data,
+                required: requiredFields.isRequired(entity: "anamnesi_remota", field: "data", dateField: true)
+            )
             if clearsSavedDate {
                 Text("paziente.anamnesiRemota.cannotClearDate")
             }
@@ -74,6 +91,13 @@ struct AnamnesiRemotaFormView: View {
             } catch {
                 AppLogger.patients.error("Remote anamnesis lookup loading failed")
                 errorMessage = String(localized: "paziente.lookup.loadError")
+            }
+            do {
+                requiredFields = try await service.requiredFields()
+                AppLogger.patients.info("Required field configuration loaded")
+            } catch {
+                AppLogger.patients.error("Required field configuration loading failed")
+                errorMessage = String(localized: "paziente.form.requiredFieldsLoadError")
             }
         }
     }

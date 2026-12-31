@@ -51,3 +51,10 @@ If a requirement is ambiguous, ask one short question before coding.
 - Be brief. Do not restate the request or paste unchanged code.
 - Finish with: what changed, how it was verified, and any manual step for the user.
 - Explain a Swift concept only when it is needed to maintain the change, in one or two sentences.
+
+## AI-coding assistant environment
+- When you run on Windows:
+  - Do not use python while running the AI-coding assistant, try node instead if needed.
+  - Do not ask or try to run Xcode-specific commands on Windows such as build or test.
+  - Do not try to execute any macOS or Xcode-specific commands on Windows.
+

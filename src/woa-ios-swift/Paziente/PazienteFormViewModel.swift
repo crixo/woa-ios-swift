@@ -19,6 +19,7 @@ final class PazienteFormViewModel {
     var cap: String
     var email: String
     var dataNascita: String?
+    var requiredFields = RequiredFieldsConfiguration()
     private(set) var isSaving = false
     private(set) var createdPatient: Paziente?
     var errorMessage: String?
@@ -32,8 +33,28 @@ final class PazienteFormViewModel {
     }
 
     var canSave: Bool {
-        !nome.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
-            && !cognome.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+        (!requiredFields.isRequired(entity: "paziente", field: "nome", apiRequired: true)
+            || !nome.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
+            && (!requiredFields.isRequired(entity: "paziente", field: "cognome", apiRequired: true)
+                || !cognome.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
+            && (!requiredFields.isRequired(entity: "paziente", field: "data_nascita", dateField: true)
+                || (dataNascita != nil && dataNascita.flatMap { PatientDate.parse($0) } != nil))
+            && (!requiredFields.isRequired(entity: "paziente", field: "professione")
+                || !professione.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
+            && (!requiredFields.isRequired(entity: "paziente", field: "indirizzo")
+                || !indirizzo.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
+            && (!requiredFields.isRequired(entity: "paziente", field: "citta")
+                || !citta.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
+            && (!requiredFields.isRequired(entity: "paziente", field: "prov")
+                || !prov.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
+            && (!requiredFields.isRequired(entity: "paziente", field: "cap")
+                || !cap.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
+            && (!requiredFields.isRequired(entity: "paziente", field: "telefono")
+                || !telefono.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
+            && (!requiredFields.isRequired(entity: "paziente", field: "cellulare")
+                || !cellulare.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
+            && (!requiredFields.isRequired(entity: "paziente", field: "email")
+                || !email.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
             && !clearsUnsupportedField
             && (dataNascita == nil || dataNascita.flatMap { PatientDate.parse($0) } != nil)
     }
@@ -52,6 +73,16 @@ final class PazienteFormViewModel {
         cap = patient?.cap ?? ""
         email = patient?.email ?? ""
         dataNascita = patient?.dataNascita
+    }
+
+    func loadRequiredFields() async {
+        do {
+            requiredFields = try await service.requiredFields()
+            AppLogger.patients.info("Required field configuration loaded")
+        } catch {
+            AppLogger.patients.error("Required field configuration loading failed")
+            errorMessage = String(localized: "paziente.form.requiredFieldsLoadError")
+        }
     }
 
     func save() async -> Paziente? {

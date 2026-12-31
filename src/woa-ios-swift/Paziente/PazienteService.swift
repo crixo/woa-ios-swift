@@ -15,6 +15,15 @@ struct PazienteService {
         self.tokenProvider = tokenProvider
     }
 
+    func requiredFields() async throws -> RequiredFieldsConfiguration {
+        let token = try await tokenProvider()
+        return try await client.send(
+            RequiredFieldsConfiguration.self,
+            path: "required-fields",
+            token: token
+        )
+    }
+
     func lookupProvinces() async throws -> [LookupProvince] {
         let token = try await tokenProvider()
         let response = try await client.send(

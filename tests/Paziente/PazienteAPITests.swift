@@ -89,6 +89,29 @@ final class PazienteAPITests: XCTestCase {
     }
 
     @MainActor
+    func testRequiredFieldsConfigurationDecodesAndMatchesEntityFields() throws {
+        let json = """
+        {
+          "data": [
+            {"entity": "Paziente", "field": "nome"},
+            {"entity": "consulto", "field": "data"}
+          ]
+        }
+        """
+
+        let configuration = try JSONDecoder().decode(
+            RequiredFieldsConfiguration.self,
+            from: Data(json.utf8)
+        )
+
+        XCTAssertTrue(configuration.isRequired(entity: "paziente", field: "nome"))
+        XCTAssertFalse(configuration.isRequired(entity: "consulto", field: "problema_iniziale", apiRequired: false))
+        XCTAssertFalse(configuration.isRequired(entity: "esame", field: "descrizione"))
+        XCTAssertTrue(configuration.isRequired(entity: "esame", field: "tipo", apiRequired: true))
+        XCTAssertTrue(configuration.isRequired(entity: "esame", field: "data", dateField: true))
+    }
+
+    @MainActor
     func testPatientFormCreatesAllFieldsAndUsesDateOnlyBirthDate() async throws {
         let session = makePatientFormSession()
         defer { session.invalidateAndCancel() }
@@ -128,9 +151,10 @@ final class PazienteAPITests: XCTestCase {
         let form = PazienteFormViewModel(service: service, patient: nil)
         form.nome = "Ada"
         form.cognome = "Bianchi"
+        form.dataNascita = "1980-02-03"
         let result = await form.save()
         let saved = try XCTUnwrap(result)
-        XCTAssertNil(saved.dataNascita)
+        XCTAssertEqual(saved.dataNascita, "1980-02-03")
         XCTAssertNil(saved.email)
     }
 
@@ -202,6 +226,7 @@ final class PazienteAPITests: XCTestCase {
         let form = PazienteFormViewModel(service: service, patient: nil)
         form.nome = "Ada"
         form.cognome = "Bianchi"
+        form.dataNascita = "1980-02-03"
         let result = await form.save()
         XCTAssertNil(result)
         XCTAssertNil(form.createdPatient)

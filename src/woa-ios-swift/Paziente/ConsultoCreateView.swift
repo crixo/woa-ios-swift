@@ -8,6 +8,7 @@ struct ConsultoCreateView: View {
     @State private var problemaIniziale = ""
     @State private var isSaving = false
     @State private var errorMessage: String?
+    @State private var requiredFields = RequiredFieldsConfiguration()
 
     let service: PazienteService
     let patientID: Int
@@ -15,14 +16,24 @@ struct ConsultoCreateView: View {
 
     var body: some View {
         Form {
-            DatePicker("consulto.form.data", selection: $data, displayedComponents: .date)
-            TextField("consulto.form.problemaIniziale", text: $problemaIniziale)
+            HStack {
+                DatePicker("consulto.form.data", selection: $data, displayedComponents: .date)
+                if requiredFields.isRequired(entity: "consulto", field: "data", apiRequired: true, dateField: true) {
+                    Text("*")
+                }
+            }
+            HStack {
+                TextField("consulto.form.problemaIniziale", text: $problemaIniziale)
+                if requiredFields.isRequired(entity: "consulto", field: "problema_iniziale") {
+                    Text("*")
+                }
+            }
         }
         .navigationTitle("consulto.form.addTitle")
         .toolbar {
             ToolbarItem(placement: .primaryAction) {
                 Button("common.save") { Task { await save() } }
-                    .disabled(isSaving)
+                    .disabled(isSaving || !canSave)
             }
         }
         .alert("common.error", isPresented: Binding(get: { errorMessage != nil }, set: { if !$0 { errorMessage = nil } })) {
@@ -30,10 +41,30 @@ struct ConsultoCreateView: View {
         } message: {
             if let errorMessage { Text(errorMessage) }
         }
+        .task {
+            await loadRequiredFields()
+        }
+    }
+
+    private var canSave: Bool {
+        (!requiredFields.isRequired(entity: "consulto", field: "data", apiRequired: true, dateField: true)
+            || PatientDate.parse(ISO8601DateFormatter().string(from: data)) != nil)
+            && (!requiredFields.isRequired(entity: "consulto", field: "problema_iniziale")
+                || !problemaIniziale.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
+    }
+
+    private func loadRequiredFields() async {
+        do {
+            requiredFields = try await service.requiredFields()
+            AppLogger.patients.info("Required field configuration loaded")
+        } catch {
+            AppLogger.patients.error("Required field configuration loading failed")
+            errorMessage = String(localized: "consulto.form.requiredFieldsLoadError")
+        }
     }
 
     private func save() async {
-        guard !isSaving else { return }
+        guard !isSaving, canSave else { return }
         isSaving = true
         defer { isSaving = false }
         AppLogger.patients.info("Creating consultation")

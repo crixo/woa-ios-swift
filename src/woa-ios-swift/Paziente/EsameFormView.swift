@@ -8,6 +8,7 @@ struct EsameFormView: View {
     @State private var tipo: String
     @State private var lookupOptions: [LookupWithId] = []
     @State private var errorMessage: String?
+    @State private var requiredFields = RequiredFieldsConfiguration()
     @Binding private var graph: ConsultoGraph
     private let service: PazienteService
     private let esame: Esame?
@@ -23,21 +24,31 @@ struct EsameFormView: View {
 
     var body: some View {
         Form {
-            PatientDateField("consulto.esame.data", value: $data)
-            TextField("consulto.esame.descrizione", text: $descrizione)
+            PatientDateField(
+                "consulto.esame.data",
+                value: $data,
+                required: requiredFields.isRequired(entity: "esame", field: "data", dateField: true)
+            )
+            HStack {
+                TextField("consulto.esame.descrizione", text: $descrizione)
+                if requiredFields.isRequired(entity: "esame", field: "descrizione") {
+                    Text("*")
+                }
+            }
             LookupPicker(
                 title: "consulto.esame.tipo",
                 selection: $tipo,
                 options: lookupOptions,
                 optionValue: { String($0.id) },
-                optionLabel: { $0.descrizione }
+                optionLabel: { $0.descrizione },
+                required: requiredFields.isRequired(entity: "esame", field: "tipo", apiRequired: true)
             )
         }
         .navigationTitle(esame == nil ? "consulto.esame.addTitle" : "consulto.esame.editTitle")
         .toolbar {
             ToolbarItem(placement: .primaryAction) {
                 Button("common.save") { Task { await save() } }
-                    .disabled(Int(tipo) == nil || (data != nil && data.flatMap { PatientDate.parse($0) } == nil))
+                    .disabled(!canSave)
             }
         }
         .alert("common.error", isPresented: Binding(get: { errorMessage != nil }, set: { if !$0 { errorMessage = nil } })) {
@@ -50,11 +61,31 @@ struct EsameFormView: View {
                 AppLogger.patients.error("Exam lookup loading failed")
                 errorMessage = String(localized: "paziente.lookup.loadError")
             }
+            await loadRequiredFields()
+        }
+    }
+
+    private var canSave: Bool {
+        (!requiredFields.isRequired(entity: "esame", field: "tipo", apiRequired: true)
+            || Int(tipo).map { $0 > 0 } == true)
+            && (!requiredFields.isRequired(entity: "esame", field: "descrizione")
+                || !descrizione.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
+            && (!requiredFields.isRequired(entity: "esame", field: "data", dateField: true)
+                || data.flatMap { PatientDate.parse($0) } != nil)
+            && (data == nil || data.flatMap { PatientDate.parse($0) } != nil)
+    }
+
+    private func loadRequiredFields() async {
+        do {
+            requiredFields = try await service.requiredFields()
+        } catch {
+            AppLogger.patients.error("Required field configuration loading failed")
+            errorMessage = String(localized: "consulto.form.requiredFieldsLoadError")
         }
     }
 
     private func save() async {
-        guard let tipoValue = Int(tipo) else { return }
+        guard canSave, let tipoValue = Int(tipo), tipoValue > 0 else { return }
         guard data == nil || data.flatMap({ PatientDate.parse($0) }) != nil else {
             AppLogger.patients.error("Cannot save exam with an invalid date")
             return

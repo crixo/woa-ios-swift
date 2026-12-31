@@ -197,6 +197,20 @@ struct PazienteService {
         )
     }
 
+    func updateAnamnesiRemota(patientId: Int, anamnesiId: Int, data: String?, tipo: Int, descrizione: String?) async throws -> AnamnesiRemota {
+        let token = try await tokenProvider()
+        let body = try JSONEncoder().encode(
+            AnamnesiRemotaRequest(data: data, tipo: tipo, descrizione: descrizione)
+        )
+        return try await client.send(
+            AnamnesiRemota.self,
+            path: "pazienti/\(patientId)/anamnesi-remote/\(anamnesiId)",
+            method: "PUT",
+            body: body,
+            token: token
+        )
+    }
+
     func createConsulto(patientId: Int, data: String, problemaIniziale: String?) async throws -> Consulto {
         let token = try await tokenProvider()
         let body = try JSONEncoder().encode(

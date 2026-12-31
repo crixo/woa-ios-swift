@@ -9,14 +9,14 @@ Patient details view must contain 4 sections: a header to identify the patient, 
 - When the 3 collapsable sections are hidden, only the section title is visible
 - The header contains `cognome`, `nome`, `data_nascita`; the patient ID appears in the properties section.
 - The second section contains all patient properties
-- The thirth and fourth sections contains minimal data to idetify the entry and a button to navigate entity details. Do not implement the full view for now, just create a placeholder to allow navigation
+- The third and fourth sections contain minimal data to identify each entry and links to edit or view its details.
 - In the third and fourth sections, `anamnesi remote` and `consulti`, if no entries are available, display a message indicating that the list is empty and provide a button to create a new entry in a dedicated view.
 - Adding new `anamnesi remote` and `consulti` should be always possible if other entities already exist.
 - Patient details provide an action to edit the patient's writable properties.
 
 ## Creating entries
 
-Each expanded collection section links to a dedicated creation form, whether or not entries already exist. Empty collections also show an empty-state message. Saving sends `POST /pazienti/{patientId}/anamnesi-remote` or `POST /pazienti/{patientId}/consulti` and immediately adds the returned entry to the patient details. Remote anamnesis requires a positive type and optionally accepts a date and description; consultation requires a date and optionally accepts an initial problem.
+Each expanded collection section links to a dedicated creation form, whether or not entries already exist. Empty collections also show an empty-state message. Saving sends `POST /pazienti/{patientId}/anamnesi-remote` or `POST /pazienti/{patientId}/consulti` and immediately adds the returned entry to the patient details. Remote anamnesis requires a positive type and optionally accepts a date and description; consultation requires a date and optionally accepts an initial problem. Selecting a remote anamnesis opens the same form prefilled for editing; saving uses `PUT /pazienti/{patientId}/anamnesi-remote/{id}` and replaces the entry with the server response. A saved date can be changed but not removed because the API does not accept a null date; a description can be cleared.
 
 Patient details and its creation forms use the navigation stack's back button.
 
@@ -29,7 +29,7 @@ The forms are `AnamnesiRemotaFormView.swift` and `ConsultoCreateView.swift`; req
 
 
 ## What it does
-The patient detail screen loads the patient and related entities through individual REST endpoints and shows a non-collapsible identification header. Patient properties, remote anamneses and consultations are presented in collapsible sections. Remote anamneses navigate to a placeholder; consultations open the consultation detail screen.
+The patient detail screen loads the patient and related entities through individual REST endpoints and shows a non-collapsible identification header. Patient properties, remote anamneses and consultations are presented in collapsible sections. Remote anamneses open their editing form; consultations open the consultation detail screen.
 
 Data retrieval uses `GET /pazienti/{id}`, `GET /pazienti/{patientId}/anamnesi-remote` and `GET /pazienti/{patientId}/consulti`. Consultation collections are loaded through their nested endpoints as described in [Consulto details](003_consulto-details.md). All collection pages are retrieved; failures show the existing error/retry state instead of incomplete details. The app never calls `/pazienti/graph` or `/pazienti/{id}/graph`.
 
@@ -44,10 +44,9 @@ Dates are displayed as `dd/MM/yyyy`; timestamps use the device's local time zone
 | `tests/Paziente/PazienteAPITests.swift` | Individual endpoint, pagination and failure tests using a fake network |
 
 ## Common tasks
-### Add a real remote anamnesis detail screen
-1. Replace the placeholder `NavigationLink` destination in `PazienteDetailView`.
-2. Add the entity screen under `Paziente/` and keep the OpenAPI route and Italian entity name.
-3. Add localized labels and test the entity data decoding.
+### Change remote anamnesis fields
+1. Update `AnamnesiRemotaFormView` and the corresponding request in `PazienteService` according to the OpenAPI contract.
+2. Update the localized labels and API tests.
 
 ## Tests
 Run `scripts/test.sh` to execute the patient API tests.

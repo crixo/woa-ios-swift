@@ -232,6 +232,8 @@
     "paziente.anamnesiRemota.descrizione" : { "localizations" : { "it" : { "stringUnit" : { "state" : "translated", "value" : "Descrizione" } } } },
     "paziente.anamnesiRemota.data" : { "localizations" : { "it" : { "stringUnit" : { "state" : "translated", "value" : "Data" } } } },
     "paziente.anamnesiRemota.addTitle" : { "localizations" : { "it" : { "stringUnit" : { "state" : "translated", "value" : "Nuova anamnesi remota" } } } },
+    "paziente.anamnesiRemota.editTitle" : { "localizations" : { "it" : { "stringUnit" : { "state" : "translated", "value" : "Modifica anamnesi remota" } } } },
+    "paziente.anamnesiRemota.cannotClearDate" : { "localizations" : { "it" : { "stringUnit" : { "state" : "translated", "value" : "Non è possibile rimuovere una data già salvata. Puoi modificarla." } } } },
     "paziente.detail.anamnesiRemote.add" : { "localizations" : { "it" : { "stringUnit" : { "state" : "translated", "value" : "Aggiungi anamnesi remota" } } } },
     "paziente.detail.consulti.add" : { "localizations" : { "it" : { "stringUnit" : { "state" : "translated", "value" : "Aggiungi consulto" } } } },
     "paziente.detail.anamnesiRemote" : {

@@ -4,21 +4,41 @@ import os
 
 struct AnamnesiRemotaFormView: View {
     @Environment(\.dismiss) private var dismiss
-    @State private var includeDate = false
-    @State private var data = Date()
-    @State private var tipo = ""
-    @State private var descrizione = ""
+    @State private var data: String?
+    @State private var tipo: String
+    @State private var descrizione: String
     @State private var lookupOptions: [LookupWithId] = []
     @State private var isSaving = false
     @State private var errorMessage: String?
 
-    let service: PazienteService
-    let patientID: Int
-    let onSave: (AnamnesiRemota) -> Void
+    private let service: PazienteService
+    private let patientID: Int
+    private let anamnesi: AnamnesiRemota?
+    private let onSave: (AnamnesiRemota) -> Void
+
+    init(
+        service: PazienteService,
+        patientID: Int,
+        anamnesi: AnamnesiRemota? = nil,
+        onSave: @escaping (AnamnesiRemota) -> Void
+    ) {
+        self.service = service
+        self.patientID = patientID
+        self.anamnesi = anamnesi
+        self.onSave = onSave
+        _data = State(initialValue: anamnesi?.data)
+        _tipo = State(initialValue: anamnesi.map { String($0.tipo) } ?? "")
+        _descrizione = State(initialValue: anamnesi?.descrizione ?? "")
+    }
+
+    private var clearsSavedDate: Bool {
+        anamnesi?.data != nil && data == nil
+    }
 
     private var canSave: Bool {
         guard let value = Int(tipo) else { return false }
-        return value > 0
+        return value > 0 && !clearsSavedDate
+            && (data == nil || data.flatMap { PatientDate.parse($0) } != nil)
     }
 
     var body: some View {
@@ -31,12 +51,12 @@ struct AnamnesiRemotaFormView: View {
                 optionLabel: { $0.descrizione }
             )
             TextField("paziente.anamnesiRemota.descrizione", text: $descrizione)
-            Toggle("common.date.include", isOn: $includeDate)
-            if includeDate {
-                DatePicker("paziente.anamnesiRemota.data", selection: $data, displayedComponents: .date)
+            PatientDateField("paziente.anamnesiRemota.data", value: $data)
+            if clearsSavedDate {
+                Text("paziente.anamnesiRemota.cannotClearDate")
             }
         }
-        .navigationTitle("paziente.anamnesiRemota.addTitle")
+        .navigationTitle(anamnesi == nil ? "paziente.anamnesiRemota.addTitle" : "paziente.anamnesiRemota.editTitle")
         .toolbar {
             ToolbarItem(placement: .primaryAction) {
                 Button("common.save") { Task { await save() } }
@@ -59,22 +79,33 @@ struct AnamnesiRemotaFormView: View {
     }
 
     private func save() async {
-        guard !isSaving, let tipoValue = Int(tipo), tipoValue > 0 else { return }
+        guard !isSaving, canSave, let tipoValue = Int(tipo) else { return }
         isSaving = true
         defer { isSaving = false }
-        AppLogger.patients.info("Creating remote anamnesis")
+        AppLogger.patients.info("Saving remote anamnesis")
         do {
-            let saved = try await service.createAnamnesiRemota(
-                patientId: patientID,
-                data: includeDate ? ISO8601DateFormatter().string(from: data) : nil,
-                tipo: tipoValue,
-                descrizione: descrizione.isEmpty ? nil : descrizione
-            )
+            let saved: AnamnesiRemota
+            if let anamnesi {
+                saved = try await service.updateAnamnesiRemota(
+                    patientId: patientID,
+                    anamnesiId: anamnesi.id,
+                    data: data == anamnesi.data ? nil : data,
+                    tipo: tipoValue,
+                    descrizione: descrizione.isEmpty && anamnesi.descrizione == nil ? nil : descrizione
+                )
+            } else {
+                saved = try await service.createAnamnesiRemota(
+                    patientId: patientID,
+                    data: data,
+                    tipo: tipoValue,
+                    descrizione: descrizione.isEmpty ? nil : descrizione
+                )
+            }
             onSave(saved)
-            AppLogger.patients.info("Remote anamnesis created")
+            AppLogger.patients.info("Remote anamnesis saved")
             dismiss()
         } catch {
-            AppLogger.patients.error("Remote anamnesis creation failed")
+            AppLogger.patients.error("Remote anamnesis save failed")
             errorMessage = String(localized: "consulto.form.saveError")
         }
     }

@@ -47,7 +47,13 @@ struct PazienteDetailView: View {
                     } else {
                         ForEach(graph.anamnesiRemote) { anamnesi in
                             NavigationLink {
-                                Text("paziente.detail.anamnesiRemote.placeholder")
+                                AnamnesiRemotaFormView(
+                                    service: service,
+                                    patientID: patientID,
+                                    anamnesi: anamnesi
+                                ) {
+                                    viewModel.updateAnamnesiRemota($0)
+                                }
                             } label: {
                                 VStack(alignment: .leading) {
                                     Text("paziente.detail.anamnesiRemote.entry \(anamnesi.id)")
@@ -189,6 +195,18 @@ private final class PazienteDetailViewModel {
         self.graph = PazienteGraph(
             paziente: graph.paziente,
             anamnesiRemote: graph.anamnesiRemote + [anamnesi],
+            consulti: graph.consulti
+        )
+    }
+
+    func updateAnamnesiRemota(_ anamnesi: AnamnesiRemota) {
+        guard let graph else {
+            AppLogger.patients.error("Cannot update remote anamnesis without patient details")
+            return
+        }
+        self.graph = PazienteGraph(
+            paziente: graph.paziente,
+            anamnesiRemote: graph.anamnesiRemote.map { $0.id == anamnesi.id ? anamnesi : $0 },
             consulti: graph.consulti
         )
     }

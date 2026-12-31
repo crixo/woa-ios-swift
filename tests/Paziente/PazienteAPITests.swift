@@ -296,6 +296,47 @@ final class PazienteAPITests: XCTestCase {
     }
 
     @MainActor
+    func testUpdateRemoteAnamnesisUsesDocumentedRequestAndDecodesResponse() async throws {
+        let session = makeCreationSession()
+        defer { session.invalidateAndCancel() }
+        let service = PazienteService(
+            client: APIClient(baseURL: "https://update-anamnesi.example.test", session: session),
+            tokenProvider: { "test-token" }
+        )
+
+        let updated = try await service.updateAnamnesiRemota(
+            patientId: 17,
+            anamnesiId: 12,
+            data: "2026-02-11T09:00:00Z",
+            tipo: 3,
+            descrizione: ""
+        )
+
+        XCTAssertEqual(updated.id, 12)
+        XCTAssertEqual(updated.patientId, 17)
+        XCTAssertEqual(updated.tipo, 3)
+        XCTAssertEqual(updated.data, "2026-02-11T09:00:00Z")
+        XCTAssertEqual(updated.descrizione, "")
+    }
+
+    @MainActor
+    func testUpdateRemoteAnamnesisOmitsUnchangedOptionalFields() async throws {
+        let session = makeCreationSession()
+        defer { session.invalidateAndCancel() }
+        let service = PazienteService(
+            client: APIClient(baseURL: "https://update-minimal-anamnesi.example.test", session: session),
+            tokenProvider: { "test-token" }
+        )
+
+        let updated = try await service.updateAnamnesiRemota(
+            patientId: 17, anamnesiId: 12, data: nil, tipo: 3, descrizione: nil
+        )
+
+        XCTAssertEqual(updated.data, "2026-01-11T09:00:00Z")
+        XCTAssertEqual(updated.descrizione, "Descrizione")
+    }
+
+    @MainActor
     func testCreatePatientDetailsOmitsOptionalFieldsAndPropagatesFailures() async throws {
         let session = makeCreationSession()
         defer { session.invalidateAndCancel() }
@@ -513,7 +554,8 @@ private final class PatientCreationURLProtocol: URLProtocol {
     override func startLoading() {
         do {
             let url = try XCTUnwrap(request.url)
-            XCTAssertEqual(request.httpMethod, "POST")
+            let updating = url.path == "/pazienti/17/anamnesi-remote/12"
+            XCTAssertEqual(request.httpMethod, updating ? "PUT" : "POST")
             XCTAssertEqual(request.value(forHTTPHeaderField: "Authorization"), "Bearer test-token")
             XCTAssertEqual(request.value(forHTTPHeaderField: "Content-Type"), "application/json")
             let data = try XCTUnwrap(request.httpBody)
@@ -521,6 +563,20 @@ private final class PatientCreationURLProtocol: URLProtocol {
             let minimal = url.host != "create.example.test"
             let responseBody: [String: Any]
             switch url.path {
+            case "/pazienti/17/anamnesi-remote/12":
+                XCTAssertEqual(payload["tipo"] as? Int, 3)
+                if url.host == "update-minimal-anamnesi.example.test" {
+                    XCTAssertEqual(Set(payload.keys), ["tipo"])
+                } else {
+                    XCTAssertEqual(Set(payload.keys), ["tipo", "data", "descrizione"])
+                    XCTAssertEqual(payload["data"] as? String, "2026-02-11T09:00:00Z")
+                    XCTAssertEqual(payload["descrizione"] as? String, "")
+                }
+                responseBody = [
+                    "ID": 12, "ID_paziente": 17, "tipo": 3,
+                    "data": payload["data"] ?? "2026-01-11T09:00:00Z",
+                    "descrizione": payload["descrizione"] ?? "Descrizione"
+                ]
             case "/pazienti/17/anamnesi-remote":
                 XCTAssertEqual(payload["tipo"] as? Int, 2)
                 XCTAssertEqual(payload["data"] as? String, minimal ? nil : "2026-01-11T09:00:00Z")
@@ -542,7 +598,7 @@ private final class PatientCreationURLProtocol: URLProtocol {
             default:
                 throw URLError(.unsupportedURL)
             }
-            let status = url.host == "failure.example.test" ? 500 : 201
+            let status = url.host == "failure.example.test" ? 500 : (updating ? 200 : 201)
             let response = try XCTUnwrap(
                 HTTPURLResponse(url: url, statusCode: status, httpVersion: nil, headerFields: nil)
             )
